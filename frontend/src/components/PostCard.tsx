@@ -10,7 +10,7 @@ import {
 import Link from "next/link";
 import React from "react";
 import {useTranslation} from "react-i18next";
-import api from "../utils/api";
+import { useApi } from "../utils/api";
 
 interface Post {
   id: number;
@@ -18,23 +18,20 @@ interface Post {
   content: string;
   tags: string[];
   language: string;
-  user_id?: number; // make sure backend sends user_id with each post
+  is_owner?: boolean;
 }
 
 
-export default function PostCard({ post, currentUserId, onDelete }: { 
+export default function PostCard({ post, onDelete }: { 
   post: Post; 
-  currentUserId?: number; 
   onDelete?: (id: number) => void;
 }) {
   const { t } = useTranslation();
+  const api = useApi();
   async function handleDelete() {
     if (!confirm(t("confirmDelete") || "Are you sure you want to delete this post?")) return;
     try {
-      const token = localStorage.getItem("token");
-      await api.delete(`/posts/${post.id}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
+      await api.delete(`/posts/${post.id}`);
       if (onDelete) onDelete(post.id);
     } catch (err) {
       console.error("Delete failed", err);
@@ -64,7 +61,7 @@ export default function PostCard({ post, currentUserId, onDelete }: {
     <Button size="small" component={Link} href={`/posts/${post.id}`} variant="contained">
       {t("read")}
     </Button>
-    {currentUserId === post.user_id && (
+    {post.is_owner && (
       <>
         <Button size="small" component={Link} href={`/edit-post/${post.id}`} variant="outlined">
           {t("edit")}

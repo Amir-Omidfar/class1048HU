@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import api from "../utils/api";
+import { useApi } from "../utils/api";
 import Link from "next/link";
 
 interface Post {
@@ -12,6 +12,7 @@ interface Post {
 }
 
 export default function DashboardPage() {
+  const api = useApi();
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -35,7 +36,7 @@ export default function DashboardPage() {
   return (
     <div style={{ padding: "2rem" }}>
       <h1>Dashboard</h1>
-      <Link href="/new-post">➕ Create New Post</Link>
+      <Link href="/create-post">➕ Create New Post</Link>
       <ul>
         {posts.map((post) => (
           <li key={post.id}>

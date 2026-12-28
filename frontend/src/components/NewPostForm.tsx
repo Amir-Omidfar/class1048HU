@@ -1,6 +1,7 @@
-import { TextField, Button, ListItem, Stack } from "@mui/material";
+import { TextField, Button, MenuItem, Stack } from "@mui/material";
 import React, { useState } from "react";
-import api from "../utils/api";
+import { useAuth } from "@clerk/nextjs";
+import { useApi } from "../utils/api";
 import { useRouter } from "next/router";
 import { useTranslation } from "react-i18next";
 
@@ -15,6 +16,8 @@ interface Props {
 }
 
 export default function NewPostForm({ post }: Props) {
+  const api = useApi();
+  const { isLoaded, isSignedIn } = useAuth();
   const { t, i18n } = useTranslation();
   const router = useRouter();
 
@@ -27,17 +30,16 @@ export default function NewPostForm({ post }: Props) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const token = localStorage.getItem("token");
-    if (!token) {
-      alert(t("login"));
-      router.push("/login");
+    if (!isLoaded) return;
+    if (!isSignedIn) {
+      router.push("/sign-in");
       return;
     }
 
     const payload = {
       title,
       content,
-      tags: tags.split(",").map((t) => t.trim()),
+      tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
       language,
     };
 
@@ -92,15 +94,14 @@ export default function NewPostForm({ post }: Props) {
           onChange={(e) => setTags(e.target.value)}
         />
         <TextField
-        slotProps={{
-          input: {
-            dir: language === "fa" ? "rtl" : "ltr", // Dynamically set text direction
-            readOnly: true
-          }
-        }}
+          select
           label={t("language")}
-          value={t("languageName")}
-        />
+          value={language}
+          onChange={(e) => setLanguage(e.target.value)}
+        >
+          <MenuItem value="en">English</MenuItem>
+          <MenuItem value="fa">فارسی</MenuItem>
+        </TextField>
         <Button variant="contained" type="submit">
           {isEditing ? t("updatePost") : t("createPost")}
         </Button>

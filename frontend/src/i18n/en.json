@@ -27,5 +27,7 @@
   "authorID": "Author ID",
   "unknown": "Unknown",
   "byUser": "by user",
-  "loginPage": "LOGIN PAGE"
+  "loginPage": "LOGIN PAGE",
+  "all": "All",
+  "commentFailed": "Failed to post comment"
 }

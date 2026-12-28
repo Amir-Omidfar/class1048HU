@@ -1,14 +1,19 @@
 import { Router, Request, Response } from "express";
-const authMiddleware = require("../middleware/authMiddleware");
-const { pool } = require("../db");
+import { getAuth } from "@clerk/express";
+import { pool } from "../db";
+import { requireUser } from "../middleware/syncUser";
 
 const router = Router();
 
+// $1 is the viewer's Clerk id (null when signed out)
+const SELECT_POSTS = `
+  SELECT p.*, COALESCE(u.clerk_id = $1, false) AS is_owner
+  FROM posts p LEFT JOIN users u ON u.id = p.author_id`;
+
 // Create a post
-router.post("/", authMiddleware, async (req: Request, res: Response) => {
+router.post("/", requireUser, async (req: Request, res: Response) => {
   const { title, content, tags, language } = req.body;
-  const userId = (req as any).user?.id;
-  if (!userId) return res.status(401).json({ error: "Auth required" });
+  const { userId } = res.locals;
 
   try {
     const result = await pool.query(
@@ -21,12 +26,11 @@ router.post("/", authMiddleware, async (req: Request, res: Response) => {
   }
 });
 
-// Get posts with optional filters
+// Get posts
 router.get("/", async (req: Request, res: Response) => {
   const { language, tag, search } = req.query;
-
-  let query = "SELECT * FROM posts WHERE 1=1";
-  const values: any[] = [];
+  let query = `${SELECT_POSTS} WHERE 1=1`;
+  const values: any[] = [getAuth(req).userId];
 
   if (language) {
     values.push(language);
@@ -41,7 +45,7 @@ router.get("/", async (req: Request, res: Response) => {
     query += ` AND (title ILIKE $${values.length} OR content ILIKE $${values.length})`;
   }
 
-  query += " ORDER BY created_at DESC";
+  query += " ORDER BY p.created_at DESC";
 
   try {
     const result = await pool.query(query, values);
@@ -51,55 +55,56 @@ router.get("/", async (req: Request, res: Response) => {
   }
 });
 
-// Get single
+// Single post
 router.get("/:id", async (req: Request, res: Response) => {
   try {
-    const result = await pool.query("SELECT * FROM posts WHERE id = $1", [req.params.id]);
-    if (result.rows.length === 0) return res.status(404).json({ error: "Not found" });
+    const result = await pool.query(`${SELECT_POSTS} WHERE p.id = $2`, [
+      getAuth(req).userId,
+      req.params.id,
+    ]);
+    if (!result.rows.length) return res.status(404).json({ error: "Not found" });
     res.json(result.rows[0]);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// Update a post
-router.put("/:id", authMiddleware, async (req: Request, res: Response) => {
+// Update post
+router.put("/:id", requireUser, async (req: Request, res: Response) => {
   const { id } = req.params;
   const { title, content, tags, language } = req.body;
-  const userId = (req as any).user?.id;
-
-  try{
-    const result = await pool.query(
-      `UPDATE posts
-       SET title = $1, content = $2, tags = $3, language = $4
-       WHERE id = $5 AND author_id = $6
-       RETURNING *`,
-      [title, content, tags || [], language || "en", id, userId]
-    );
-    if (result.rows.length === 0) return res.status(403).json({ error: "Not found or not authorized" });
-    res.json(result.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "Failed to update the post" });
-  }
-
-});
-
-// Delete a post
-router.delete("/:id", authMiddleware, async (req: Request, res: Response) => {
-  const { id } = req.params;
-  const userId = (req as any).user?.id;
+  const { userId } = res.locals;
 
   try {
     const result = await pool.query(
-      `DELETE FROM posts 
-       WHERE id = $1 AND author_id = $2 RETURNING *`, 
-       [id, userId]
+      `UPDATE posts
+       SET title=$1, content=$2, tags=$3, language=$4
+       WHERE id=$5 AND author_id=$6
+       RETURNING *`,
+      [title, content, tags || [], language || "en", id, userId]
     );
-    if (result.rows.length === 0) return res.status(403).json({ error: "Not found or not authorized" });
+    if (!result.rows.length) return res.status(403).json({ error: "Not authorized" });
+    res.json(result.rows[0]);
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// Delete post
+router.delete("/:id", requireUser, async (req: Request, res: Response) => {
+  const { id } = req.params;
+  const { userId } = res.locals;
+
+  try {
+    const result = await pool.query(
+      "DELETE FROM posts WHERE id=$1 AND author_id=$2 RETURNING *",
+      [id, userId]
+    );
+    if (!result.rows.length) return res.status(403).json({ error: "Not authorized" });
     res.json({ message: "Post deleted" });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
 });
-module.exports = router;
+
+export default router;

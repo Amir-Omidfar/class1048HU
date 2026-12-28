@@ -1,14 +1,13 @@
 import { Router, Request, Response } from "express";
-const authMiddleware = require("../middleware/authMiddleware");
-const { pool } = require("../db");
+import { pool } from "../db";
+import { requireUser } from "../middleware/syncUser";
 
 const router = Router();
 
 // Add comment
-router.post("/", authMiddleware, async (req: Request, res: Response) => {
+router.post("/", requireUser, async (req: Request, res: Response) => {
   const { postId, text, language } = req.body;
-  const userId = (req as any).user?.id;
-  if (!userId) return res.status(401).json({ error: "Auth required" });
+  const { userId } = res.locals;
 
   try {
     const result = await pool.query(
@@ -48,4 +47,22 @@ router.get("/:postId", async (req: Request, res: Response) => {
   }
 });
 
-module.exports = router;
+// Delete comment
+router.delete("/:id", requireUser, async (req: Request, res: Response) => {
+  const { userId } = res.locals;
+
+  try {
+    // Ensure the comment belongs to the user
+    const commentResult = await pool.query("SELECT * FROM comments WHERE id = $1", [req.params.id]);
+    if (commentResult.rows.length === 0) return res.status(404).json({ error: "Not found" });
+    if (commentResult.rows[0].user_id !== userId) return res.status(403).json({ error: "Forbidden" });
+
+    await pool.query("DELETE FROM comments WHERE id = $1", [req.params.id]);
+    res.json({ message: "Comment deleted" });
+  } catch (err: any) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+
+export default router;
