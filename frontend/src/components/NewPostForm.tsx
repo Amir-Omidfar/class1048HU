@@ -4,6 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useApi } from "../utils/api";
 import { useRouter } from "next/router";
 import { useTranslation } from "react-i18next";
+import RichTextEditor, { plainTextContent } from "./RichTextEditor";
 import { textDir } from "../utils/format";
 import { sectionName, useSite } from "../utils/site";
 
@@ -12,7 +13,8 @@ interface Props {
     id: number;
     title: string;
     content: string;
-    tags: string[];
+    content_html: string | null;
+    tags: string[] | null;
     language: string;
     section_id: number;
   };
@@ -25,7 +27,9 @@ export default function NewPostForm({ post }: Props) {
   const router = useRouter();
 
   const [title, setTitle] = useState(post?.title || "");
-  const [content, setContent] = useState(post?.content || "");
+  const initialContent = post ? post.content_html ?? plainTextContent(post.content) : "";
+  const [html, setHtml] = useState(""); // "" while there is no text
+  const [saving, setSaving] = useState(false);
   const [tags, setTags] = useState(post?.tags?.join(", ") || "");
   const [chosenLanguage, setLanguage] = useState(post?.language);
   const language = chosenLanguage ?? i18n.language;
@@ -50,9 +54,10 @@ export default function NewPostForm({ post }: Props) {
       return;
     }
 
+    setSaving(true);
     const payload = {
       title,
-      content,
+      content_html: html,
       tags: tags.split(/[,،]/).map((t) => t.trim()).filter(Boolean),
       language,
       section_id: sectionId,
@@ -69,6 +74,7 @@ export default function NewPostForm({ post }: Props) {
     } catch (err) {
       console.error("Post save error", err);
       alert(t("saveFailed"));
+      setSaving(false);
     }
   }
 
@@ -82,14 +88,11 @@ export default function NewPostForm({ post }: Props) {
           required
           slotProps={{ htmlInput: { dir: textDir(language) } }}
         />
-        <TextField
+        <RichTextEditor
+          initialContent={initialContent}
           label={t("writePost")}
-          value={content}
-          onChange={(e) => setContent(e.target.value)}
-          multiline
-          minRows={8}
-          required
-          slotProps={{ htmlInput: { dir: textDir(language) } }}
+          dir={textDir(language)}
+          onChange={setHtml}
         />
         <TextField
           slotProps={{ htmlInput: { dir: textDir(language) } }}
@@ -120,7 +123,7 @@ export default function NewPostForm({ post }: Props) {
             </MenuItem>
           ))}
         </TextField>
-        <Button variant="contained" size="large" type="submit" disabled={!sectionId}>
+        <Button variant="contained" size="large" type="submit" disabled={!sectionId || !html || saving}>
           {isEditing ? t("updatePost") : t("create_post")}
         </Button>
       </Stack>

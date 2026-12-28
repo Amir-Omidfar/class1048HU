@@ -1,6 +1,8 @@
 import { Router, Request, Response } from "express";
 import { pool } from "../db";
+import { getAuth } from "@clerk/express";
 import { requireUser } from "../middleware/syncUser";
+import { withAuthorNames } from "../utils/profiles";
 
 const router = Router();
 
@@ -25,8 +27,13 @@ router.get("/:postId", async (req: Request, res: Response) => {
   const { language, search } = req.query;
   const { postId } = req.params;
 
-  let query = "SELECT * FROM comments WHERE post_id = $1";
-  const values: any[] = [postId];
+  const viewerId = getAuth(req).userId;
+
+  let query = `
+    SELECT c.*, COALESCE(u.clerk_id = $2, false) AS is_owner, u.clerk_id AS author_clerk_id
+    FROM comments c LEFT JOIN users u ON u.id = c.user_id
+    WHERE c.post_id = $1`;
+  const values: any[] = [postId, viewerId];
 
   if (language) {
     values.push(language);
@@ -37,11 +44,11 @@ router.get("/:postId", async (req: Request, res: Response) => {
     query += ` AND text ILIKE $${values.length}`;
   }
 
-  query += " ORDER BY created_at DESC";
+  query += " ORDER BY c.created_at DESC";
 
   try {
     const result = await pool.query(query, values);
-    res.json(result.rows);
+    res.json(await withAuthorNames(result.rows, viewerId));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

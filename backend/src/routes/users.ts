@@ -1,45 +1,22 @@
 import { Router, Request, Response } from "express";
-import { clerkClient } from "@clerk/express";
 import { pool } from "../db";
 import { requireUser, requireRole } from "../middleware/syncUser";
+import { getProfiles } from "../utils/profiles";
 
 const router = Router();
 const ROLES = ["member", "editor", "admin"];
-const CLERK_PAGE = 100;
 
 // The signed-in user. Calling this also creates their local row.
 router.get("/me", requireUser, (_req: Request, res: Response) => {
   res.json({ id: res.locals.userId, role: res.locals.role });
 });
 
-// Names and emails live in Clerk; the list still loads without them if Clerk is unreachable.
-async function clerkProfiles(ids: string[]) {
-  const profiles = new Map<string, { name: string; email: string }>();
-  try {
-    for (let i = 0; i < ids.length; i += CLERK_PAGE) {
-      const { data } = await clerkClient.users.getUserList({
-        userId: ids.slice(i, i + CLERK_PAGE),
-        limit: CLERK_PAGE,
-      });
-      for (const u of data) {
-        profiles.set(u.id, {
-          name: [u.firstName, u.lastName].filter(Boolean).join(" ") || u.username || "",
-          email: u.primaryEmailAddress?.emailAddress || "",
-        });
-      }
-    }
-  } catch (err) {
-    console.error("Could not load profiles from Clerk:", err);
-  }
-  return profiles;
-}
-
 router.get("/", requireUser, requireRole("admin"), async (_req: Request, res: Response) => {
   try {
     const { rows } = await pool.query(
       "SELECT id, clerk_id, role FROM users WHERE clerk_id IS NOT NULL ORDER BY id"
     );
-    const profiles = await clerkProfiles(rows.map((r: any) => r.clerk_id));
+    const profiles = await getProfiles(rows.map((r: any) => r.clerk_id));
     res.json(
       rows.map((r: any) => ({
         id: r.id,

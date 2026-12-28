@@ -2,27 +2,42 @@ import { Router, Request, Response } from "express";
 import { getAuth } from "@clerk/express";
 import { pool } from "../db";
 import { requireUser } from "../middleware/syncUser";
+import { withAuthorNames } from "../utils/profiles";
+import { cleanHtml, toPlainText } from "../utils/richText";
 
 const router = Router();
 
 // $1 is the viewer's Clerk id (null when signed out)
 const SELECT_POSTS = `
-  SELECT p.*, COALESCE(u.clerk_id = $1, false) AS is_owner,
+  SELECT p.*, COALESCE(u.clerk_id = $1, false) AS is_owner, u.clerk_id AS author_clerk_id,
          s.name_en AS section_name_en, s.name_fa AS section_name_fa
   FROM posts p
   LEFT JOIN users u ON u.id = p.author_id
   JOIN sections s ON s.id = p.section_id`;
 
+// Checks a submitted post and returns its column values, or an error message
+function readPost(body: any): { values?: any[]; error?: string } {
+  const { title, content_html, tags, language, section_id } = body;
+  if (typeof title !== "string" || !title.trim()) return { error: "Title is required" };
+  if (typeof content_html !== "string") return { error: "Content is required" };
+  if (!Number.isInteger(section_id)) return { error: "Section is required" };
+
+  const html = cleanHtml(content_html);
+  const text = toPlainText(html);
+  if (!text) return { error: "Content is required" };
+  return { values: [title.trim(), text, html, tags || [], language || "en", section_id] };
+}
+
 // Create a post
 router.post("/", requireUser, async (req: Request, res: Response) => {
-  const { title, content, tags, language, section_id } = req.body;
+  const { values, error } = readPost(req.body);
   const { userId } = res.locals;
-  if (!Number.isInteger(section_id)) return res.status(400).json({ error: "Section is required" });
+  if (!values) return res.status(400).json({ error });
 
   try {
     const result = await pool.query(
-      "INSERT INTO posts (title, content, tags, language, author_id, section_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING *",
-      [title, content, tags || [], language || "en", userId, section_id]
+      "INSERT INTO posts (title, content, content_html, tags, language, section_id, author_id) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *",
+      [...values, userId]
     );
     res.json(result.rows[0]);
   } catch (err: any) {
@@ -59,7 +74,7 @@ router.get("/", async (req: Request, res: Response) => {
 
   try {
     const result = await pool.query(query, values);
-    res.json(result.rows);
+    res.json(await withAuthorNames(result.rows, getAuth(req).userId));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -73,7 +88,7 @@ router.get("/:id", async (req: Request, res: Response) => {
       req.params.id,
     ]);
     if (!result.rows.length) return res.status(404).json({ error: "Not found" });
-    res.json(result.rows[0]);
+    res.json((await withAuthorNames(result.rows, getAuth(req).userId))[0]);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -82,17 +97,17 @@ router.get("/:id", async (req: Request, res: Response) => {
 // Update post
 router.put("/:id", requireUser, async (req: Request, res: Response) => {
   const { id } = req.params;
-  const { title, content, tags, language, section_id } = req.body;
+  const { values, error } = readPost(req.body);
   const { userId } = res.locals;
-  if (!Number.isInteger(section_id)) return res.status(400).json({ error: "Section is required" });
+  if (!values) return res.status(400).json({ error });
 
   try {
     const result = await pool.query(
       `UPDATE posts
-       SET title=$1, content=$2, tags=$3, language=$4, section_id=$5
-       WHERE id=$6 AND author_id=$7
+       SET title=$1, content=$2, content_html=$3, tags=$4, language=$5, section_id=$6
+       WHERE id=$7 AND author_id=$8
        RETURNING *`,
-      [title, content, tags || [], language || "en", section_id, id, userId]
+      [...values, id, userId]
     );
     if (!result.rows.length) return res.status(403).json({ error: "Not authorized" });
     res.json(result.rows[0]);

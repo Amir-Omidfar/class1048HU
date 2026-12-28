@@ -26,7 +26,8 @@ my-site/
 │   ├── migrations/
 │   │   ├── 001_init.sql
 │   │   ├── 002_clerk_users.sql
-│   │   └── 003_sections.sql
+│   │   ├── 003_sections.sql
+│   │   └── 004_rich_text.sql
 │   └── src/
 │       ├── index.ts
 │       ├── db.ts
@@ -85,6 +86,7 @@ Apply migrations (if first time running the db):
 psql amiro -d sitedb -f backend/migrations/001_init.sql
 psql amiro -d sitedb -f backend/migrations/002_clerk_users.sql
 psql amiro -d sitedb -f backend/migrations/003_sections.sql
+psql amiro -d sitedb -f backend/migrations/004_rich_text.sql
 ```
 Make the first admin. Sign in on the site once, find your id with `SELECT id, clerk_id, role FROM users;`, then:
 ```
@@ -116,7 +118,7 @@ Create a post:
 curl -X POST http://localhost:5001/posts \
  -H "Content-Type: application/json" \
  -H "Authorization: Bearer YOURTOKEN" \
- -d '{"title":"سلام دنیا","content":"این پست فارسی است","tags":["intro","farsi"],"language":"fa"}'
+ -d '{"title":"سلام دنیا","content_html":"<p>این پست فارسی است</p>","tags":["intro","farsi"],"language":"fa","section_id":1}'
 
 ```
 Get posts

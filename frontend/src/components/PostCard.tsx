@@ -9,6 +9,8 @@ export interface Post {
   id: number;
   title: string;
   content: string;
+  content_html: string | null;
+  author_name: string | null;
   tags: string[] | null;
   language: string;
   created_at: string;
@@ -49,6 +51,8 @@ export default function PostCard({ post, onDelete, onTag }: Props) {
           {sectionName({ name_en: post.section_name_en, name_fa: post.section_name_fa }, i18n.language)}
         </MuiLink>
         {" · "}
+        {post.author_name && <bdi>{post.author_name}</bdi>}
+        {post.author_name && " · "}
         {formatDate(post.created_at, i18n.language)}
       </Typography>
 
