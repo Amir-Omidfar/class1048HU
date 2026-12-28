@@ -164,3 +164,19 @@ npm install
 2. ```npm install```
 3. ```npm run dev```
 4. open http://localhost:3000
+
+## 8 -- Tests
+GitHub runs all of these on every pull request (`.github/workflows/tests.yml`). To run them on your computer:
+```
+cd backend && npm test                                   # every API call, about 10 seconds
+cd frontend && npx playwright install chromium webkit    # once
+npm test                                                 # the site in Chrome and Safari's engine, about 2 minutes
+```
+The tests use the Postgres server from `backend/.env`, but create their own `class1048_test_...` databases there and
+delete them afterwards; `sitedb` is never touched. The database user needs permission for that once:
+```
+psql postgres -c "ALTER USER amiro CREATEDB"
+```
+Clerk and Cloudflare R2 are replaced by stand-ins, so no keys are needed and real accounts are not affected.
+
+When you add a feature or fix a bug, add a test for it: API calls in `backend/test`, pages in `frontend/e2e`.
