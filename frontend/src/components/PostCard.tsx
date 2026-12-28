@@ -1,87 +1,93 @@
-import {
-  Card,
-  CardContent,
-  CardActions,
-  Typography,
-  Chip,
-  Button,
-  Stack,
-} from "@mui/material";
+import { Box, Button, Card, Chip, Link as MuiLink, Stack, Typography } from "@mui/material";
 import Link from "next/link";
-import React from "react";
-import {useTranslation} from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { useApi } from "../utils/api";
+import { formatDate, textDir } from "../utils/format";
 import { sectionName, useSite } from "../utils/site";
 
-interface Post {
+export interface Post {
   id: number;
   title: string;
   content: string;
-  tags: string[];
+  tags: string[] | null;
   language: string;
+  created_at: string;
   section_id: number;
   section_name_en: string;
   section_name_fa: string;
   is_owner?: boolean;
 }
 
-
-export default function PostCard({ post, onDelete }: { 
-  post: Post; 
+interface Props {
+  post: Post;
   onDelete?: (id: number) => void;
-}) {
+  onTag?: (tag: string) => void;
+}
+
+export default function PostCard({ post, onDelete, onTag }: Props) {
   const { t, i18n } = useTranslation();
   const { reloadSections } = useSite();
   const api = useApi();
+  const dir = textDir(post.language);
+
   async function handleDelete() {
-    if (!confirm(t("confirmDelete") || "Are you sure you want to delete this post?")) return;
+    if (!confirm(t("confirmDelete"))) return;
     try {
       await api.delete(`/posts/${post.id}`);
-      if (onDelete) onDelete(post.id);
+      onDelete?.(post.id);
       reloadSections();
     } catch (err) {
       console.error("Delete failed", err);
-      alert(t("deleteFailed") || "Failed to delete post");
+      alert(t("deleteFailed"));
     }
   }
 
   return (
-    <Card sx={{ mb: 2 }}>
-       <CardContent>
-        <Typography variant="h6">{post.title} <small>({post.language})</small></Typography>
-        <Typography variant="caption" component={Link} href={`/sections/${post.section_id}`} color="text.secondary">
+    <Card component="article" sx={{ p: { xs: 2, sm: 3 } }}>
+      <Typography variant="body2" color="text.secondary">
+        <MuiLink component={Link} href={`/sections/${post.section_id}`} underline="hover" fontWeight={600}>
           {sectionName({ name_en: post.section_name_en, name_fa: post.section_name_fa }, i18n.language)}
+        </MuiLink>
+        {" · "}
+        {formatDate(post.created_at, i18n.language)}
+      </Typography>
+
+      {/* Follows the language of the post, not of the page */}
+      <Box dir={dir} lang={post.language} sx={{ textAlign: "start", my: 1 }}>
+        <Typography variant="h6" component="h2" sx={{ overflowWrap: "anywhere" }}>
+          <MuiLink component={Link} href={`/posts/${post.id}`} color="inherit" underline="hover">
+            {post.title}
+          </MuiLink>
         </Typography>
-        <Typography variant="body2" sx={{ mt: 1 }}>
-          {post.content.slice(0, 250)}
-          {post.content.length > 250 && "..."}
+        <Typography
+          color="text.secondary"
+          sx={{
+            display: "-webkit-box",
+            WebkitLineClamp: 3,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+            overflowWrap: "anywhere",
+          }}
+        >
+          {post.content}
         </Typography>
-        {post.tags?.length > 0 && (
-          <Stack direction="row" spacing={1} sx={{ mt: 1 }}>
-            <Typography variant="subtitle2">{t("tag")}:</Typography>
-            {post.tags.map((tg, idx) => (
-              <Chip key={idx} label={tg} size="small" color="primary" />
-            ))}
-          </Stack>
+      </Box>
+
+      <Stack direction="row" useFlexGap flexWrap="wrap" alignItems="center" gap={1}>
+        {post.tags?.map((tag) => (
+          <Chip key={tag} label={tag} size="small" onClick={onTag && (() => onTag(tag))} />
+        ))}
+        {post.is_owner && (
+          <Box sx={{ marginInlineStart: "auto" }}>
+            <Button size="small" component={Link} href={`/edit-post/${post.id}`}>
+              {t("edit")}
+            </Button>
+            <Button size="small" color="error" onClick={handleDelete}>
+              {t("delete")}
+            </Button>
+          </Box>
         )}
-      </CardContent>
-      <CardActions>
-  <Stack direction="row" spacing={1}>
-    <Button size="small" component={Link} href={`/posts/${post.id}`} variant="contained">
-      {t("read")}
-    </Button>
-    {post.is_owner && (
-      <>
-        <Button size="small" component={Link} href={`/edit-post/${post.id}`} variant="outlined">
-          {t("edit")}
-        </Button>
-        <Button size="small" onClick={handleDelete} color="error" variant="outlined">
-          {t("delete")}
-        </Button>
-      </>
-    )}
-  </Stack>
-</CardActions>
+      </Stack>
     </Card>
   );
 }

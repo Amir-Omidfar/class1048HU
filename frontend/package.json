@@ -9,22 +9,28 @@
   },
   "dependencies": {
     "@clerk/nextjs": "^6.33.1",
+    "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
+    "@emotion/server": "^11.11.0",
     "@emotion/styled": "^11.14.1",
+    "@fontsource-variable/vazirmatn": "^6.0.1",
     "@mui/icons-material": "^7.3.2",
     "@mui/material": "^7.3.2",
+    "@mui/material-nextjs": "^7.3.10",
+    "@mui/stylis-plugin-rtl": "^9.6.0",
     "axios": "^1.12.2",
-    "dayjs": "^1.11.18",
     "i18next": "^23.0.0",
     "next": "^15.5.4",
     "react": "18.2.0",
     "react-dom": "18.2.0",
     "react-hook-form": "^7.63.0",
-    "react-i18next": "^13.0.0"
+    "react-i18next": "^13.0.0",
+    "stylis": "^4.4.0"
   },
   "devDependencies": {
     "@types/node": "20.5.1",
     "@types/react": "18.2.21",
+    "@types/stylis": "^4.2.7",
     "typescript": "5.1.6"
   }
 }

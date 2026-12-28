@@ -1,19 +1,14 @@
-"use client";
-import { TextField, Divider, ListItem, Stack,Typography } from "@mui/material";
-import { useEffect, useState } from "react";
-import { useApi } from "../../utils/api";
+import { useCallback, useEffect, useState } from "react";
+import { Box, Card, Chip, Skeleton, Stack, Typography } from "@mui/material";
+import { useRouter } from "next/router";
+import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import CommentForm from "../../components/CommentForm";
-import { useRouter } from "next/router";
-import dayjs from "dayjs";
-
-interface Post {
-  id: number;
-  title: string;
-  content: string;
-  created_at: string;
-  author_id?: number; // make sure backend sends user_id with each post
-}
+import Layout from "../../components/Layout";
+import { Post } from "../../components/PostCard";
+import { useApi } from "../../utils/api";
+import { formatDate, formatNumber, textDir } from "../../utils/format";
+import { sectionName, useSite } from "../../utils/site";
 
 interface Comment {
   id: number;
@@ -23,65 +18,84 @@ interface Comment {
 }
 
 export default function PostDetailPage() {
-  const router = useRouter();
+  const { id } = useRouter().query;
   const api = useApi();
-  const { id } = router.query;
+  const { me } = useSite();
+  const { t, i18n } = useTranslation();
   const [post, setPost] = useState<Post | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
-  
-  const { t, i18n } = useTranslation();
-  const direction = i18n.language === "fa" ? "rtl" : "ltr";
-  const fetchData = async () => {
-    try {
-      const postRes = await api.get(`/posts/${id}`);
-      setPost(postRes.data);
 
-      const commentsRes = await api.get(`/comments/${id}`);
+  const fetchData = useCallback(async () => {
+    if (!id) return;
+    try {
+      const [postRes, commentsRes] = await Promise.all([api.get(`/posts/${id}`), api.get(`/comments/${id}`)]);
+      setPost(postRes.data);
       setComments(commentsRes.data);
     } catch (err) {
       console.error("Failed to fetch post or comments", err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [api, id]);
 
   useEffect(() => {
-    if (id) fetchData();
-  }, [id]);
- 
-  if (loading) return <p>Loading...</p>;
-  if (!post) return <p>Post not found</p>;
-  if (!id) return <p>Invalid post ID</p>;
+    fetchData();
+  }, [fetchData]);
+
+  if (!post)
+    return (
+      <Layout>{loading ? <Skeleton variant="rounded" height={300} /> : <Typography>{t("postNotFound")}</Typography>}</Layout>
+    );
+
   return (
-    <div style={{ padding: "2rem" }} dir={direction}>
-      <Stack >
-        <Typography variant="h4" gutterBottom> {post.title} </Typography>
-        <Typography variant="body1" gutterBottom> {post.content} </Typography>
-        <Typography variant="subtitle2" color="text.secondary" gutterBottom>
-          {t("postedOn")} {dayjs(post.created_at).format("MMMM D, YYYY h:mm A")}
+    <Layout
+      title={post.title}
+      activeSection={post.section_id}
+      eyebrow={
+        <Link href={`/sections/${post.section_id}`} style={{ color: "inherit" }}>
+          {sectionName({ name_en: post.section_name_en, name_fa: post.section_name_fa }, i18n.language)}
+        </Link>
+      }
+    >
+      <Card component="article" sx={{ p: { xs: 2.5, sm: 4 } }}>
+        <Typography variant="body2" color="text.secondary" gutterBottom>
+          {t("postedOn")} {formatDate(post.created_at, i18n.language, true)}
         </Typography>
-        <Typography variant="subtitle2" color="text.secondary" gutterBottom> {t("authorID")}: {post.author_id || t("unknown")} </Typography>
-        
-      </Stack>
-      <Divider sx={{ my: 3 }} />
-      <Typography variant="h5" gutterBottom sx={{ mt: 4 }}> {t("comments")} </Typography>
-      <ul>
+        <Typography
+          dir={textDir(post.language)}
+          lang={post.language}
+          sx={{ textAlign: "start", whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxWidth: "70ch" }}
+        >
+          {post.content}
+        </Typography>
+        {!!post.tags?.length && (
+          <Stack direction="row" useFlexGap flexWrap="wrap" gap={1} sx={{ mt: 3 }}>
+            {post.tags.map((tag) => <Chip key={tag} label={tag} size="small" />)}
+          </Stack>
+        )}
+      </Card>
+
+      <Typography variant="h5" component="h2" sx={{ mt: 4, mb: 2 }}>
+        {t("comments")} ({formatNumber(comments.length, i18n.language)})
+      </Typography>
+      <CommentForm postId={post.id} onCommentAdded={fetchData} />
+      <Stack spacing={1.5} sx={{ mt: 3 }}>
         {comments.map((c) => (
-          <ListItem key={c.id} disableGutters>
-            <Stack>
-              <Typography variant="body2">{c.text}</Typography>
-              <Typography variant="caption" color="text.secondary">
-                {t("byUser")} {c.user_id} • {dayjs(c.created_at).format("MMM D, YYYY h:mm A")}
-              </Typography>
-            </Stack>
-          </ListItem>
+          <Card key={c.id} sx={{ px: 2.5, py: 1.5 }}>
+            <Typography variant="body2" color="text.secondary">
+              <Box component="span" sx={{ fontWeight: 700, color: "text.primary" }}>
+                {t(c.user_id === me?.id ? "you" : "role_member")}
+              </Box>
+              {" · "}
+              {formatDate(c.created_at, i18n.language, true)}
+            </Typography>
+            <Typography dir="auto" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+              {c.text}
+            </Typography>
+          </Card>
         ))}
-      </ul>
-
-      <Divider sx={{ my: 3 }} />
-
-      <CommentForm postId={id as string} onCommentAdded={fetchData} />
-    </div>
+      </Stack>
+    </Layout>
   );
 }

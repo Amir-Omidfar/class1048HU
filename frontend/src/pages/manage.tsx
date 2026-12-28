@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
-import { Button, Divider, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Box, Button, Card, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import FolderIcon from "@mui/icons-material/FolderOutlined";
 import { useTranslation } from "react-i18next";
-import Navbar from "../components/Navbar";
+import Layout from "../components/Layout";
 import { useApi } from "../utils/api";
+import { formatNumber } from "../utils/format";
 import { Role, Section, sectionName, useSite } from "../utils/site";
 
 interface Member {
@@ -86,11 +88,11 @@ function SectionRow({ section }: { section: Section }) {
   }
 
   return (
-    <div style={{ marginInlineStart: isFolder ? 32 : 0 }}>
+    <Box sx={isFolder ? { pl: 4 } : { py: 1.5, borderBottom: 1, borderColor: "divider" }}>
       <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
-        <Typography fontWeight={isFolder ? 400 : 700}>
-          {isFolder && "📁 "}
-          {sectionName(section, i18n.language)} ({section.post_count})
+        {isFolder && <FolderIcon fontSize="small" color="primary" />}
+        <Typography fontWeight={isFolder ? 400 : 700} sx={{ flexGrow: 1 }}>
+          {sectionName(section, i18n.language)} ({formatNumber(section.post_count, i18n.language)})
         </Typography>
         <Button size="small" onClick={() => toggle("edit")}>{t("rename")}</Button>
         {!isFolder && <Button size="small" onClick={() => toggle("folder")}>{t("addFolder")}</Button>}
@@ -99,7 +101,7 @@ function SectionRow({ section }: { section: Section }) {
       {open === "edit" && <SectionForm section={section} onDone={() => setOpen("")} />}
       {open === "folder" && <SectionForm parentId={section.id} onDone={() => setOpen("")} />}
       {folders.map((f) => <SectionRow key={f.id} section={f} />)}
-    </div>
+    </Box>
   );
 }
 
@@ -132,9 +134,8 @@ function Members() {
   }
 
   return (
-    <>
-      <Divider sx={{ my: 3 }} />
-      <Typography variant="h5">{t("members")}</Typography>
+    <Card sx={{ p: { xs: 2, sm: 3 }, mt: 3 }}>
+      <Typography variant="h5" component="h2">{t("members")}</Typography>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>{t("rolesHelp")}</Typography>
       <Stack spacing={2}>
         {members.map((m) => (
@@ -158,7 +159,7 @@ function Members() {
           </Stack>
         ))}
       </Stack>
-    </>
+    </Card>
   );
 }
 
@@ -167,21 +168,20 @@ export default function ManagePage() {
   const { me, canManage, sections } = useSite();
 
   return (
-    <div>
-      <Navbar />
-      <div style={{ padding: 20 }}>
-        {!canManage ? (
-          <Typography>{t("noAccess")}</Typography>
-        ) : (
-          <>
-            <Typography variant="h5" gutterBottom>{t("sections")}</Typography>
+    <Layout title={t("manage")} activeSection={null}>
+      {!canManage ? (
+        <Typography>{t("noAccess")}</Typography>
+      ) : (
+        <>
+          <Card sx={{ p: { xs: 2, sm: 3 } }}>
+            <Typography variant="h5" component="h2" gutterBottom>{t("sections")}</Typography>
             {sections.filter((s) => s.parent_id === null).map((s) => <SectionRow key={s.id} section={s} />)}
             <Typography variant="subtitle1" sx={{ mt: 3 }}>{t("addSection")}</Typography>
             <SectionForm onDone={() => {}} />
-            {me?.role === "admin" && <Members />}
-          </>
-        )}
-      </div>
-    </div>
+          </Card>
+          {me?.role === "admin" && <Members />}
+        </>
+      )}
+    </Layout>
   );
 }

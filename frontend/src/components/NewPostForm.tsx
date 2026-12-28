@@ -1,9 +1,10 @@
-import { TextField, Button, MenuItem, Stack } from "@mui/material";
+import { Button, Card, TextField, MenuItem, Stack } from "@mui/material";
 import React, { useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { useApi } from "../utils/api";
 import { useRouter } from "next/router";
 import { useTranslation } from "react-i18next";
+import { textDir } from "../utils/format";
 import { sectionName, useSite } from "../utils/site";
 
 interface Props {
@@ -26,7 +27,8 @@ export default function NewPostForm({ post }: Props) {
   const [title, setTitle] = useState(post?.title || "");
   const [content, setContent] = useState(post?.content || "");
   const [tags, setTags] = useState(post?.tags?.join(", ") || "");
-  const [language, setLanguage] = useState(post?.language || i18n.language || "en");
+  const [chosenLanguage, setLanguage] = useState(post?.language);
+  const language = chosenLanguage ?? i18n.language;
 
   const { sections, reloadSections } = useSite();
   const [chosenSection, setChosenSection] = useState<number | null>(post?.section_id ?? null);
@@ -51,7 +53,7 @@ export default function NewPostForm({ post }: Props) {
     const payload = {
       title,
       content,
-      tags: tags.split(",").map((t) => t.trim()).filter(Boolean),
+      tags: tags.split(/[,،]/).map((t) => t.trim()).filter(Boolean),
       language,
       section_id: sectionId,
     };
@@ -66,44 +68,33 @@ export default function NewPostForm({ post }: Props) {
       router.push(`/sections/${sectionId}`);
     } catch (err) {
       console.error("Post save error", err);
-      alert("Failed to save post");
+      alert(t("saveFailed"));
     }
   }
 
   return (
-    <form onSubmit={handleSubmit} style={{padding: "20px", width:"70%"}}>
-      <Stack spacing={2}>
+    <Card sx={{ p: { xs: 2, sm: 4 }, maxWidth: 760, mx: "auto" }}>
+      <Stack component="form" onSubmit={handleSubmit} spacing={2.5}>
         <TextField
           label={t("postTitle")}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           required
-          slotProps={{
-            input: {
-              dir: language === "fa" ? "rtl" : "ltr", // Dynamically set text direction
-            }
-          }}
+          slotProps={{ htmlInput: { dir: textDir(language) } }}
         />
         <TextField
           label={t("writePost")}
           value={content}
           onChange={(e) => setContent(e.target.value)}
           multiline
-          rows={6}
+          minRows={8}
           required
-          slotProps={{
-            input: {
-              dir: language === "fa" ? "rtl" : "ltr", // Dynamically set text direction
-            }
-          }}
+          slotProps={{ htmlInput: { dir: textDir(language) } }}
         />
         <TextField
-          slotProps={{
-            input: {
-              dir: language === "fa" ? "rtl" : "ltr", // Dynamically set text direction
-            }
-          }}
+          slotProps={{ htmlInput: { dir: textDir(language) } }}
           label={t("tag")}
+          helperText={t("tagsHelp")}
           value={tags}
           onChange={(e) => setTags(e.target.value)}
         />
@@ -125,14 +116,14 @@ export default function NewPostForm({ post }: Props) {
         >
           {options.map((s) => (
             <MenuItem key={s.id} value={s.id} sx={{ paddingInlineStart: s.parent_id ? 4 : 2 }}>
-              {s.parent_id ? "📁 " : ""}{sectionName(s, i18n.language)}
+              {s.parent_id ? "— " : ""}{sectionName(s, i18n.language)}
             </MenuItem>
           ))}
         </TextField>
-        <Button variant="contained" type="submit" disabled={!sectionId}>
-          {isEditing ? t("updatePost") : t("createPost")}
+        <Button variant="contained" size="large" type="submit" disabled={!sectionId}>
+          {isEditing ? t("updatePost") : t("create_post")}
         </Button>
       </Stack>
-    </form>
+    </Card>
   );
 }
