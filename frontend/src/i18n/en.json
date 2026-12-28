@@ -74,5 +74,7 @@
   "undo": "Undo",
   "redo": "Redo",
   "confirmDeleteComment": "Delete this comment?",
-  "deleteCommentFailed": "Could not delete the comment"
+  "deleteCommentFailed": "Could not delete the comment",
+  "cancel": "Cancel",
+  "confirmDiscard": "Discard your changes?"
 }

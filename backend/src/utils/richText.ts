@@ -5,7 +5,6 @@ export function cleanHtml(html: string) {
   return sanitizeHtml(html, {
     allowedTags: ["p", "br", "strong", "em", "u", "s", "h2", "h3", "ul", "ol", "li", "blockquote", "a", "hr"],
     allowedAttributes: {
-      "*": ["dir"], // direction of each paragraph
       a: ["href", "target", "rel"],
       ol: ["start"],
     },

@@ -74,5 +74,7 @@
   "undo": "واگرد",
   "redo": "ازنو",
   "confirmDeleteComment": "این نظر حذف شود؟",
-  "deleteCommentFailed": "حذف نظر با خطا مواجه شد"
+  "deleteCommentFailed": "حذف نظر با خطا مواجه شد",
+  "cancel": "انصراف",
+  "confirmDiscard": "تغییرات شما حذف شود؟"
 }

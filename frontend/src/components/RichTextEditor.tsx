@@ -13,6 +13,7 @@ import { Content, Editor, EditorContent, useEditor, useEditorState } from "@tipt
 import StarterKit from "@tiptap/starter-kit";
 import { Placeholder } from "@tiptap/extensions";
 import { useTranslation } from "react-i18next";
+import { BlockDirection } from "./blockDirection";
 import { proseSx } from "./RichText";
 
 interface Props {
@@ -42,7 +43,7 @@ export default function RichTextEditor({ initialContent, label, dir, onChange }:
 
   const editor = useEditor({
     immediatelyRender: false, // there is no editor on the server
-    textDirection: "auto", // each paragraph follows its own language
+    enableCoreExtensions: { textDirection: false }, // BlockDirection does this
     extensions: [
       StarterKit.configure({
         heading: { levels: [2, 3] },
@@ -50,6 +51,7 @@ export default function RichTextEditor({ initialContent, label, dir, onChange }:
         codeBlock: false,
         link: { openOnClick: false, defaultProtocol: "https", protocols: ["mailto"] },
       }),
+      BlockDirection,
       Placeholder, // marks the empty editor; the text itself is set in the styles below
     ],
     content: initialContent,

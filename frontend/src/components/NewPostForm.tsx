@@ -29,8 +29,10 @@ export default function NewPostForm({ post }: Props) {
   const [title, setTitle] = useState(post?.title || "");
   const initialContent = post ? post.content_html ?? plainTextContent(post.content) : "";
   const [html, setHtml] = useState(""); // "" while there is no text
+  const [originalHtml, setOriginalHtml] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [tags, setTags] = useState(post?.tags?.join(", ") || "");
+  const originalTags = post?.tags?.join(", ") || "";
+  const [tags, setTags] = useState(originalTags);
   const [chosenLanguage, setLanguage] = useState(post?.language);
   const language = chosenLanguage ?? i18n.language;
 
@@ -45,6 +47,13 @@ export default function NewPostForm({ post }: Props) {
   const sectionId = chosenSection ?? fromUrl?.id ?? options[0]?.id;
 
   const isEditing = !!post;
+
+  const changed = title !== (post?.title || "") || tags !== originalTags || html !== (originalHtml ?? "");
+
+  function cancel() {
+    if (changed && !confirm(t("confirmDiscard"))) return;
+    router.push("/");
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -92,7 +101,10 @@ export default function NewPostForm({ post }: Props) {
           initialContent={initialContent}
           label={t("writePost")}
           dir={textDir(language)}
-          onChange={setHtml}
+          onChange={(value) => {
+            setHtml(value);
+            setOriginalHtml((original) => original ?? value); // the first report is the unedited text
+          }}
         />
         <TextField
           slotProps={{ htmlInput: { dir: textDir(language) } }}
@@ -123,9 +135,14 @@ export default function NewPostForm({ post }: Props) {
             </MenuItem>
           ))}
         </TextField>
-        <Button variant="contained" size="large" type="submit" disabled={!sectionId || !html || saving}>
-          {isEditing ? t("updatePost") : t("create_post")}
-        </Button>
+        <Stack direction="row" spacing={1.5}>
+          <Button variant="contained" size="large" type="submit" disabled={!sectionId || !html || saving} sx={{ flexGrow: 1 }}>
+            {isEditing ? t("updatePost") : t("create_post")}
+          </Button>
+          <Button variant="outlined" size="large" onClick={cancel} disabled={saving}>
+            {t("cancel")}
+          </Button>
+        </Stack>
       </Stack>
     </Card>
   );

@@ -1,4 +1,6 @@
+import { useLayoutEffect, useRef } from "react";
 import { Box, SxProps, Theme, Typography } from "@mui/material";
+import { applyBlockDirection } from "./blockDirection";
 import { textDir } from "../utils/format";
 
 /** Shared by the editor and the published post, so writing looks like the result. */
@@ -13,6 +15,7 @@ export const proseSx: SxProps<Theme> = {
   "& h3": { fontSize: "1.17rem", lineHeight: 1.5, mt: 2.5, mb: 0.75 },
   "& ul, & ol": { my: 1.25, paddingInlineStart: "1.6em", paddingInlineEnd: 0 },
   "& li > p": { my: 0.25 },
+  "& ol:dir(rtl)": { listStyleType: "persian" },
   "& a": { color: "primary.main" },
   "& hr": { border: 0, borderTop: 1, borderColor: "divider", my: 3 },
   "& blockquote": {
@@ -30,6 +33,11 @@ interface Props {
 }
 
 export default function RichText({ post }: Props) {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (box.current) applyBlockDirection(box.current);
+  }, [post.content_html]);
+
   const common = { dir: textDir(post.language), lang: post.language };
   // Posts from before the editor are plain text
   if (!post.content_html)
@@ -40,6 +48,7 @@ export default function RichText({ post }: Props) {
     );
   return (
     <Box
+      ref={box}
       {...common}
       sx={[{ maxWidth: "70ch" }, proseSx as any]}
       // Cleaned by the backend (cleanHtml) before it is stored

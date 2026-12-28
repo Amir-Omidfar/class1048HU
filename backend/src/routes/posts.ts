@@ -41,7 +41,8 @@ router.post("/", requireUser, async (req: Request, res: Response) => {
     );
     res.json(result.rows[0]);
   } catch (err: any) {
-    res.status(400).json({ error: err.message });
+    // 23503: the section does not exist
+    res.status(err.code === "23503" ? 400 : 500).json({ error: err.message });
   }
 });
 
