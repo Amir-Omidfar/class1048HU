@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { TextField, Button, Stack } from "@mui/material";
+import { Button, Stack, TextField } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { SignedIn, SignedOut } from "@clerk/nextjs";
+import Link from "next/link";
 import { useApi } from "../utils/api";
 
 interface CommentFormProps {
@@ -34,26 +35,27 @@ export default function CommentForm({ postId, onCommentAdded }: CommentFormProps
 
   return (
     <>
-    <SignedOut>
-      <Button href="/sign-in" variant="outlined">{t("login")}</Button>
-    </SignedOut>
-    <SignedIn>
-    <form onSubmit={handleSubmit}>
-      <Stack spacing={2}>
-        <TextField 
-          label={t("writeComment")}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          multiline
-          rows={3}
-          fullWidth
+      <SignedOut>
+        <Button component={Link} href="/sign-in" variant="outlined">
+          {t("loginToComment")}
+        </Button>
+      </SignedOut>
+      <SignedIn>
+        <Stack component="form" onSubmit={handleSubmit} spacing={1.5} alignItems="flex-start">
+          <TextField
+            placeholder={t("writeComment")}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            multiline
+            minRows={2}
+            fullWidth
+            slotProps={{ htmlInput: { "aria-label": t("writeComment"), dir: "auto" } }}
           />
-          <Button variant="contained" disabled={loading} type="submit">
+          <Button variant="contained" disabled={loading || !text.trim()} type="submit">
             {t("postComment")}
           </Button>
-      </Stack>
-    </form>
-    </SignedIn>
+        </Stack>
+      </SignedIn>
     </>
   );
 }
