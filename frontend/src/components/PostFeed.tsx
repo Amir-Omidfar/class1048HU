@@ -6,6 +6,7 @@ import { useAuth } from "@clerk/nextjs";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import Layout from "./Layout";
+import ApprovalNotice from "./ApprovalNotice";
 import PostCard, { Post } from "./PostCard";
 import { useApi } from "../utils/api";
 import { sectionName, useSite } from "../utils/site";
@@ -16,7 +17,7 @@ export default function PostFeed({ sectionId }: { sectionId?: number }) {
   const api = useApi();
   const { t, i18n } = useTranslation();
   const { isSignedIn } = useAuth();
-  const { sections, sectionsLoaded } = useSite();
+  const { sections, sectionsLoaded, isMember } = useSite();
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [language, setLanguage] = useState("");
@@ -62,7 +63,7 @@ export default function PostFeed({ sectionId }: { sectionId?: number }) {
       eyebrow={parent && <Link href={`/sections/${parent.id}`} style={{ color: "inherit" }}>{sectionName(parent, i18n.language)}</Link>}
       activeSection={sectionId ?? "all"}
       action={
-        isSignedIn && (
+        isMember && (
           <Button
             component={Link}
             href={section ? `/create-post?section=${section.id}` : "/create-post"}
@@ -75,6 +76,7 @@ export default function PostFeed({ sectionId }: { sectionId?: number }) {
         )
       }
     >
+      <ApprovalNotice />
       <Box sx={{ display: "grid", gap: 1.5, mb: 2.5, gridTemplateColumns: { xs: "1fr 1fr", sm: "2fr 1fr 160px" } }}>
         <TextField
           placeholder={t("search")}

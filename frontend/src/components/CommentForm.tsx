@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { SignedIn, SignedOut } from "@clerk/nextjs";
 import Link from "next/link";
 import { useApi } from "../utils/api";
+import { useSite } from "../utils/site";
+import ApprovalNotice from "./ApprovalNotice";
 
 interface CommentFormProps {
   postId: string | number;
@@ -13,6 +15,7 @@ interface CommentFormProps {
 export default function CommentForm({ postId, onCommentAdded }: CommentFormProps) {
   const { t, i18n } = useTranslation();
   const api = useApi();
+  const { isMember } = useSite();
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -41,7 +44,8 @@ export default function CommentForm({ postId, onCommentAdded }: CommentFormProps
         </Button>
       </SignedOut>
       <SignedIn>
-        <Stack component="form" onSubmit={handleSubmit} spacing={1.5} alignItems="flex-start">
+        <ApprovalNotice />
+        {isMember && <Stack component="form" onSubmit={handleSubmit} spacing={1.5} alignItems="flex-start">
           <TextField
             placeholder={t("writeComment")}
             value={text}
@@ -54,7 +58,7 @@ export default function CommentForm({ postId, onCommentAdded }: CommentFormProps
           <Button variant="contained" disabled={loading || !text.trim()} type="submit">
             {t("postComment")}
           </Button>
-        </Stack>
+        </Stack>}
       </SignedIn>
     </>
   );

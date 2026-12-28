@@ -2,7 +2,7 @@ import { createContext, ReactNode, useCallback, useContext, useEffect, useState 
 import { useAuth } from "@clerk/nextjs";
 import { useApi } from "./api";
 
-export type Role = "member" | "editor" | "admin";
+export type Role = "guest" | "member" | "editor" | "admin";
 
 export interface Section {
   id: number;
@@ -10,10 +10,13 @@ export interface Section {
   name_en: string;
   name_fa: string;
   post_count: number;
+  members_only: boolean;
 }
 
 interface Site {
   me: { id: number; role: Role } | null;
+  /** An approved class member, who can post and comment. */
+  isMember: boolean;
   canManage: boolean;
   sections: Section[];
   sectionsLoaded: boolean;
@@ -62,13 +65,15 @@ export function SiteProvider({ children }: { children: ReactNode }) {
     }
   }, [api]);
 
+  // Private sections are only sent to members, so load the list again for each person
   useEffect(() => {
     reloadSections();
-  }, [reloadSections]);
+  }, [reloadSections, userId]);
 
+  const isMember = !!me && me.role !== "guest";
   const canManage = me?.role === "admin" || me?.role === "editor";
   return (
-    <SiteContext.Provider value={{ me, canManage, sections, sectionsLoaded, reloadSections }}>
+    <SiteContext.Provider value={{ me, isMember, canManage, sections, sectionsLoaded, reloadSections }}>
       {children}
     </SiteContext.Provider>
   );

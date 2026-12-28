@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { Box, Button, Card, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import { Box, Button, Card, Checkbox, Chip, FormControlLabel, MenuItem, Stack, TextField, Typography } from "@mui/material";
+import LockIcon from "@mui/icons-material/LockOutlined";
 import FolderIcon from "@mui/icons-material/FolderOutlined";
 import { useTranslation } from "react-i18next";
 import Layout from "../components/Layout";
@@ -28,17 +29,20 @@ function SectionForm({
   const { reloadSections } = useSite();
   const [nameEn, setNameEn] = useState(section?.name_en || "");
   const [nameFa, setNameFa] = useState(section?.name_fa || "");
+  const [membersOnly, setMembersOnly] = useState(section?.members_only || false);
   const [saving, setSaving] = useState(false);
+  const isFolder = parentId !== null || (!!section && section.parent_id !== null);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     try {
-      const names = { name_en: nameEn, name_fa: nameFa };
-      if (section) await api.put(`/sections/${section.id}`, names);
-      else await api.post("/sections", { ...names, parent_id: parentId });
+      const values = { name_en: nameEn, name_fa: nameFa, ...(!isFolder && { members_only: membersOnly }) };
+      if (section) await api.put(`/sections/${section.id}`, values);
+      else await api.post("/sections", { ...values, parent_id: parentId });
       setNameEn("");
       setNameFa("");
+      setMembersOnly(false);
       await reloadSections();
       onDone();
     } catch (err) {
@@ -60,6 +64,12 @@ function SectionForm({
           onChange={(e) => setNameFa(e.target.value)}
           slotProps={{ htmlInput: { dir: "rtl" } }}
         />
+        {!isFolder && (
+          <FormControlLabel
+            control={<Checkbox checked={membersOnly} onChange={(e) => setMembersOnly(e.target.checked)} />}
+            label={t("membersOnly")}
+          />
+        )}
         <Button type="submit" variant="contained" disabled={saving || !(nameEn.trim() || nameFa.trim())}>
           {t("save")}
         </Button>
@@ -93,8 +103,11 @@ function SectionRow({ section }: { section: Section }) {
         {isFolder && <FolderIcon fontSize="small" color="primary" />}
         <Typography fontWeight={isFolder ? 400 : 700} sx={{ flexGrow: 1 }}>
           {sectionName(section, i18n.language)} ({formatNumber(section.post_count, i18n.language)})
+          {section.members_only && !isFolder && (
+            <Chip size="small" icon={<LockIcon />} label={t("membersOnly")} sx={{ mx: 1, fontWeight: 400 }} />
+          )}
         </Typography>
-        <Button size="small" onClick={() => toggle("edit")}>{t("rename")}</Button>
+        <Button size="small" onClick={() => toggle("edit")}>{t(isFolder ? "rename" : "edit")}</Button>
         {!isFolder && <Button size="small" onClick={() => toggle("folder")}>{t("addFolder")}</Button>}
         <Button size="small" color="error" onClick={remove}>{t("delete")}</Button>
       </Stack>
@@ -149,13 +162,18 @@ function Members() {
               onChange={(e) => changeRole(m.id, e.target.value)}
               sx={{ minWidth: 140 }}
             >
-              {["member", "editor", "admin"].map((r) => (
+              {["guest", "member", "editor", "admin"].map((r) => (
                 <MenuItem key={r} value={r}>{t(`role_${r}`)}</MenuItem>
               ))}
             </TextField>
             <Typography>
               {m.name || m.email || `#${m.id}`} {m.name && m.email && <small dir="ltr">({m.email})</small>}
             </Typography>
+            {m.role === "guest" && (
+              <Button size="small" variant="contained" onClick={() => changeRole(m.id, "member")}>
+                {t("approve")}
+              </Button>
+            )}
           </Stack>
         ))}
       </Stack>

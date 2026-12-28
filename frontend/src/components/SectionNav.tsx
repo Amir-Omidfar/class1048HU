@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { List, ListItemButton, ListItemIcon, ListItemText, Typography } from "@mui/material";
+import LockIcon from "@mui/icons-material/LockOutlined";
 import FolderIcon from "@mui/icons-material/FolderOutlined";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
@@ -11,7 +12,7 @@ export default function SectionNav({ active }: { active: number | "all" | "none"
   const { sections } = useSite();
   const childrenOf = (id: number | null) => sections.filter((s) => s.parent_id === id);
 
-  const item = (key: number | "all", href: string, label: string, count?: number, folder = false) => (
+  const item = (key: number | "all", href: string, label: string, count?: number, folder = false, locked = false) => (
     <ListItemButton
       component={Link}
       href={href}
@@ -28,6 +29,7 @@ export default function SectionNav({ active }: { active: number | "all" | "none"
         primary={label}
         slotProps={{ primary: { fontWeight: key === active ? 700 : folder ? 400 : 600, fontSize: 15 } }}
       />
+      {locked && <LockIcon titleAccess={t("membersOnly")} sx={{ fontSize: 16, mr: 1, color: "text.secondary" }} />}
       {count !== undefined && (
         <Typography variant="body2" color="text.secondary">
           {formatNumber(count, i18n.language)}
@@ -36,7 +38,7 @@ export default function SectionNav({ active }: { active: number | "all" | "none"
     </ListItemButton>
   );
   const link = (s: Section, count: number, folder = false) =>
-    item(s.id, `/sections/${s.id}`, sectionName(s, i18n.language), count, folder);
+    item(s.id, `/sections/${s.id}`, sectionName(s, i18n.language), count, folder, s.members_only && !folder);
 
   return (
     <List component="nav" aria-label={t("sections")} disablePadding>
