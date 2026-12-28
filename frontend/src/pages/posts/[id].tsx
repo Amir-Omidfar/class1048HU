@@ -7,10 +7,12 @@ import { useTranslation } from "react-i18next";
 import CommentForm from "../../components/CommentForm";
 import Layout from "../../components/Layout";
 import { Post } from "../../components/PostCard";
+import RecordingPlayer from "../../components/RecordingPlayer";
 import RichText from "../../components/RichText";
 import { useApi } from "../../utils/api";
 import { formatDate, formatNumber } from "../../utils/format";
 import { sectionName } from "../../utils/site";
+import { Recording } from "../../utils/upload";
 
 interface Comment {
   id: number;
@@ -25,9 +27,18 @@ export default function PostDetailPage() {
   const api = useApi();
   const { isSignedIn } = useAuth();
   const { t, i18n } = useTranslation();
-  const [post, setPost] = useState<Post | null>(null);
+  const [post, setPost] = useState<(Post & { recordings: Recording[] }) | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Separate from the post: reloading that would restart a recording that is playing
+  async function reloadComments() {
+    try {
+      setComments((await api.get(`/comments/${id}`)).data);
+    } catch (err) {
+      console.error("Failed to fetch comments", err);
+    }
+  }
 
   const fetchData = useCallback(async () => {
     if (!id) return;
@@ -80,6 +91,11 @@ export default function PostDetailPage() {
           {post.author_name && " · "}
           {t("postedOn")} {formatDate(post.created_at, i18n.language, true)}
         </Typography>
+        {post.recordings.length > 0 && (
+          <Stack spacing={2.5} sx={{ my: 2 }}>
+            {post.recordings.map((r) => <RecordingPlayer key={r.id} recording={r} />)}
+          </Stack>
+        )}
         <RichText post={post} />
         {!!post.tags?.length && (
           <Stack direction="row" useFlexGap flexWrap="wrap" gap={1} sx={{ mt: 3 }}>
@@ -91,7 +107,7 @@ export default function PostDetailPage() {
       <Typography variant="h5" component="h2" sx={{ mt: 4, mb: 2 }}>
         {t("comments")} ({formatNumber(comments.length, i18n.language)})
       </Typography>
-      <CommentForm postId={post.id} onCommentAdded={fetchData} />
+      <CommentForm postId={post.id} onCommentAdded={reloadComments} />
       <Stack spacing={1.5} sx={{ mt: 3 }}>
         {comments.map((c) => (
           <Card key={c.id} sx={{ px: 2.5, py: 1.5 }}>

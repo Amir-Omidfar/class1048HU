@@ -28,7 +28,8 @@ my-site/
 │   │   ├── 002_clerk_users.sql
 │   │   ├── 003_sections.sql
 │   │   ├── 004_rich_text.sql
-│   │   └── 005_private_sections.sql
+│   │   ├── 005_private_sections.sql
+│   │   └── 006_recordings.sql
 │   └── src/
 │       ├── index.ts
 │       ├── db.ts
@@ -82,13 +83,10 @@ CREATE DATABASE sitedb OWNER amiro;
 GRANT ALL PRIVILEGES ON DATABASE sitedb TO amiro;
 \q
 ```
-Apply migrations (if first time running the db):
+Set up or update the database. Run this the first time, and again whenever `backend/migrations` has new files
+(needs `backend/.env` and `npm install` from step 4):
 ```
-psql amiro -d sitedb -f backend/migrations/001_init.sql
-psql amiro -d sitedb -f backend/migrations/002_clerk_users.sql
-psql amiro -d sitedb -f backend/migrations/003_sections.sql
-psql amiro -d sitedb -f backend/migrations/004_rich_text.sql
-psql amiro -d sitedb -f backend/migrations/005_private_sections.sql
+cd backend && npm run migrate
 ```
 Make the first admin. Sign in on the site once, find your id with `SELECT id, clerk_id, role FROM users;`, then:
 ```
@@ -139,6 +137,14 @@ curl -X POST http://localhost:5001/comments \
 Get comments:
 ```
 curl "http://localhost:5001/comments/1?language=fa"
+```
+
+### Recordings
+While developing, uploaded audio and video are kept in `backend/uploads`, which git ignores. To keep them in
+Cloudflare R2 instead, set the `R2_` variables from `.env.example` in `backend/.env`. Keep the bucket private and add
+this CORS rule to it, with the address of the site:
+```
+[{ "AllowedOrigins": ["http://localhost:3000"], "AllowedMethods": ["PUT", "GET"], "AllowedHeaders": ["*"] }]
 ```
 
 ## 6 -- Frontend (Next.js) -- minimal app with i18n

@@ -57,3 +57,6 @@ out
 
 # Mac
 .DS_Store
+
+# Recordings while developing
+backend/uploads/

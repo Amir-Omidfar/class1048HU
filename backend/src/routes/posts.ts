@@ -2,6 +2,7 @@ import { Router, Request, Response } from "express";
 import { pool } from "../db";
 import { loadViewer, requireMember, requireUser } from "../middleware/syncUser";
 import { withAuthorNames } from "../utils/profiles";
+import { recordingsFor, removeFiles } from "./recordings";
 import { cleanHtml, toPlainText } from "../utils/richText";
 
 const router = Router();
@@ -10,7 +11,8 @@ const router = Router();
 // Posts in private sections are left out for everyone else. Continue with AND.
 const SELECT_POSTS = `
   SELECT p.*, COALESCE(u.clerk_id = $1, false) AS is_owner, u.clerk_id AS author_clerk_id,
-         s.name_en AS section_name_en, s.name_fa AS section_name_fa
+         s.name_en AS section_name_en, s.name_fa AS section_name_fa,
+         EXISTS (SELECT 1 FROM recordings r WHERE r.post_id = p.id AND r.ready) AS has_recording
   FROM posts p
   LEFT JOIN users u ON u.id = p.author_id
   JOIN sections s ON s.id = p.section_id
@@ -93,7 +95,8 @@ router.get("/:id", loadViewer, async (req: Request, res: Response) => {
       req.params.id,
     ]);
     if (!result.rows.length) return res.status(404).json({ error: "Not found" });
-    res.json((await withAuthorNames(result.rows, res.locals.isMember))[0]);
+    const [post] = await withAuthorNames(result.rows, res.locals.isMember);
+    res.json({ ...post, recordings: await recordingsFor(req, post.id) });
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
@@ -127,11 +130,14 @@ router.delete("/:id", requireUser, async (req: Request, res: Response) => {
   const { userId } = res.locals;
 
   try {
+    // The rows go with the post, so note the files first
+    const recordings = await pool.query("SELECT * FROM recordings WHERE post_id = $1", [id]);
     const result = await pool.query(
       "DELETE FROM posts WHERE id=$1 AND author_id=$2 RETURNING *",
       [id, userId]
     );
     if (!result.rows.length) return res.status(403).json({ error: "Not authorized" });
+    await removeFiles(recordings.rows);
     res.json({ message: "Post deleted" });
   } catch (err: any) {
     res.status(500).json({ error: err.message });

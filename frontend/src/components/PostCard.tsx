@@ -1,4 +1,5 @@
 import { Box, Button, Card, Chip, Link as MuiLink, Stack, Typography } from "@mui/material";
+import PlayIcon from "@mui/icons-material/PlayCircleOutline";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { useApi } from "../utils/api";
@@ -17,6 +18,7 @@ export interface Post {
   section_id: number;
   section_name_en: string;
   section_name_fa: string;
+  has_recording: boolean;
   is_owner?: boolean;
 }
 
@@ -78,6 +80,7 @@ export default function PostCard({ post, onDelete, onTag }: Props) {
       </Box>
 
       <Stack direction="row" useFlexGap flexWrap="wrap" alignItems="center" gap={1}>
+        {post.has_recording && <Chip icon={<PlayIcon />} label={t("recording")} size="small" color="primary" />}
         {post.tags?.map((tag) => (
           <Chip key={tag} label={tag} size="small" onClick={onTag && (() => onTag(tag))} />
         ))}
