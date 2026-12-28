@@ -80,5 +80,17 @@
   "membersOnly": "Class members only",
   "awaitingApproval": "Your account is waiting for approval. An admin needs to approve it before you can post, comment or see the class-only sections.",
   "approve": "Approve",
-  "role_guest": "Guest"
+  "role_guest": "Guest",
+  "recording": "Recording",
+  "recordings": "Recordings",
+  "recordingsHelp": "Audio or video, up to 3 GB each. Files upload when you save the post.",
+  "addRecording": "Add audio or video",
+  "megabytes": "{{size}} MB",
+  "recordingNotSupported": "Some files were skipped. Use MP4, MOV, WebM, MP3, M4A, AAC, OGG or WAV files up to 3 GB.",
+  "uploading": "Uploading… keep this page open",
+  "cancelUpload": "Cancel upload",
+  "goToPost": "Go to post",
+  "uploadFailed": "Your post is saved, but not every recording was uploaded. Save again to retry.",
+  "confirmDeleteRecording": "Delete this recording? This cannot be undone.",
+  "deleteRecordingFailed": "Could not delete the recording"
 }

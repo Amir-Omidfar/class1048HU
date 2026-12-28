@@ -1,12 +1,14 @@
-import { Button, Card, TextField, MenuItem, Stack } from "@mui/material";
-import React, { useState } from "react";
+import { Alert, Button, Card, TextField, MenuItem, Stack } from "@mui/material";
+import React, { useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { useApi } from "../utils/api";
 import { useRouter } from "next/router";
 import { useTranslation } from "react-i18next";
 import RichTextEditor, { plainTextContent } from "./RichTextEditor";
+import RecordingPicker from "./RecordingPicker";
 import { textDir } from "../utils/format";
 import { sectionName, useSite } from "../utils/site";
+import { Recording, uploadRecording } from "../utils/upload";
 
 interface Props {
   post?: {
@@ -17,6 +19,7 @@ interface Props {
     tags: string[] | null;
     language: string;
     section_id: number;
+    recordings: Recording[];
   };
 }
 
@@ -31,6 +34,23 @@ export default function NewPostForm({ post }: Props) {
   const [html, setHtml] = useState(""); // "" while there is no text
   const [originalHtml, setOriginalHtml] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  const [existing, setExisting] = useState(post?.recordings ?? []);
+  const [files, setFiles] = useState<File[]>([]);
+  const [progress, setProgress] = useState<number | null>(null);
+  const [uploadFailed, setUploadFailed] = useState(false);
+  const upload = useRef<AbortController | null>(null);
+  // Set once the post is stored, so trying a failed upload again does not create a second post
+  const [savedId, setSavedId] = useState(post?.id);
+
+  const uploading = progress !== null;
+  useEffect(() => {
+    if (!uploading) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [uploading]);
+  useEffect(() => () => upload.current?.abort(), []); // leaving the page stops the upload
   const originalTags = post?.tags?.join(", ") || "";
   const [tags, setTags] = useState(originalTags);
   const [chosenLanguage, setLanguage] = useState(post?.language);
@@ -46,11 +66,17 @@ export default function NewPostForm({ post }: Props) {
   const fromUrl = options.find((s) => s.id === Number(router.query.section));
   const sectionId = chosenSection ?? fromUrl?.id ?? options[0]?.id;
 
-  const isEditing = !!post;
-
-  const changed = title !== (post?.title || "") || tags !== originalTags || html !== (originalHtml ?? "");
+  const changed = title !== (post?.title || "") || tags !== originalTags || html !== (originalHtml ?? "") || files.length > 0;
 
   function cancel() {
+    if (uploading) {
+      upload.current?.abort();
+      return;
+    }
+    if (uploadFailed) {
+      router.push(`/posts/${savedId}`); // the post itself is already saved
+      return;
+    }
     if (changed && !confirm(t("confirmDiscard"))) return;
     router.push("/");
   }
@@ -72,18 +98,48 @@ export default function NewPostForm({ post }: Props) {
       section_id: sectionId,
     };
 
+    let id = savedId;
     try {
-      if (isEditing && post) {
-        await api.put(`/posts/${post.id}`, payload);
-      } else {
-        await api.post("/posts", payload);
-      }
+      if (id) await api.put(`/posts/${id}`, payload);
+      else id = (await api.post("/posts", payload)).data.id as number;
+      setSavedId(id);
       reloadSections();
-      router.push(`/sections/${sectionId}`);
     } catch (err) {
       console.error("Post save error", err);
       alert(t("saveFailed"));
       setSaving(false);
+      return;
+    }
+
+    if (!files.length) {
+      router.push(`/sections/${sectionId}`);
+      return;
+    }
+    setUploadFailed(false);
+    upload.current = new AbortController();
+    try {
+      for (const file of files) {
+        setProgress(0);
+        await uploadRecording(api, id, file, setProgress, upload.current.signal);
+        setFiles((prev) => prev.slice(1));
+      }
+      router.push(`/posts/${id}`);
+    } catch (err) {
+      console.error("Recording upload error", err);
+      setUploadFailed(true);
+      setSaving(false);
+    }
+    setProgress(null);
+  }
+
+  async function deleteRecording(recording: Recording) {
+    if (!confirm(t("confirmDeleteRecording"))) return;
+    try {
+      await api.delete(`/recordings/${recording.id}`);
+      setExisting((prev) => prev.filter((r) => r.id !== recording.id));
+    } catch (err) {
+      console.error("Failed to delete recording", err);
+      alert(t("deleteRecordingFailed"));
     }
   }
 
@@ -135,12 +191,21 @@ export default function NewPostForm({ post }: Props) {
             </MenuItem>
           ))}
         </TextField>
+        <RecordingPicker
+          existing={existing}
+          files={files}
+          disabled={saving}
+          progress={progress}
+          onFiles={setFiles}
+          onDeleteExisting={deleteRecording}
+        />
+        {uploadFailed && <Alert severity="warning">{t("uploadFailed")}</Alert>}
         <Stack direction="row" spacing={1.5}>
           <Button variant="contained" size="large" type="submit" disabled={!sectionId || !html || saving} sx={{ flexGrow: 1 }}>
-            {isEditing ? t("updatePost") : t("create_post")}
+            {uploading ? t("uploading") : savedId ? t("updatePost") : t("create_post")}
           </Button>
-          <Button variant="outlined" size="large" onClick={cancel} disabled={saving}>
-            {t("cancel")}
+          <Button variant="outlined" size="large" onClick={cancel} disabled={saving && !uploading}>
+            {t(uploading ? "cancelUpload" : uploadFailed ? "goToPost" : "cancel")}
           </Button>
         </Stack>
       </Stack>

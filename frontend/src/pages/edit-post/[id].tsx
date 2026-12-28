@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import Layout from "../../components/Layout";
 import NewPostForm from "../../components/NewPostForm";
 
+import { Recording } from "../../utils/upload";
+
 interface Post {
   id: number;
   title: string;
@@ -13,6 +15,7 @@ interface Post {
   tags: string[] | null;
   language: string;
   section_id: number;
+  recordings: Recording[];
 }
 
 export default function EditPostPage() {
