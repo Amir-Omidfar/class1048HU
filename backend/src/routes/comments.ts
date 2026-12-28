@@ -1,15 +1,13 @@
 import { Router, Request, Response } from "express";
-import { requireAuth, getAuth } from "@clerk/express";
-import { get } from "http";
-const { pool } = require("../db");
+import { pool } from "../db";
+import { requireUser } from "../middleware/syncUser";
 
 const router = Router();
 
 // Add comment
-router.post("/", requireAuth(), async (req: Request, res: Response) => {
+router.post("/", requireUser, async (req: Request, res: Response) => {
   const { postId, text, language } = req.body;
-  const userId = getAuth(req).userId;
-  if (!userId) return res.status(401).json({ error: "Auth required" });
+  const { userId } = res.locals;
 
   try {
     const result = await pool.query(
@@ -50,9 +48,8 @@ router.get("/:postId", async (req: Request, res: Response) => {
 });
 
 // Delete comment
-router.delete("/:id", requireAuth(), async (req: Request, res: Response) => {
-  const userId = getAuth(req).userId;
-  if (!userId) return res.status(401).json({ error: "Auth required" });
+router.delete("/:id", requireUser, async (req: Request, res: Response) => {
+  const { userId } = res.locals;
 
   try {
     // Ensure the comment belongs to the user
@@ -68,4 +65,4 @@ router.delete("/:id", requireAuth(), async (req: Request, res: Response) => {
 });
 
 
-module.exports = router;
+export default router;

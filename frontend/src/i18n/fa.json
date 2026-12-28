@@ -27,5 +27,7 @@
   "authorID": "شناسه نویسنده",
   "unknown": "ناشناس",
   "byUser": "توسط کاربر",
-  "loginPage": "صفحه ورود"
+  "loginPage": "صفحه ورود",
+  "all": "همه",
+  "commentFailed": "ارسال نظر با خطا مواجه شد"
 }

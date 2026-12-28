@@ -85,3 +85,4 @@ backend/node_modules/typescript/lib/lib.esnext.float16.d.ts
 backend/node_modules/typescript/lib/typescript.d.ts
 backend/node_modules/typescript/lib/typescript.js
 frontend/package-lock.json
+backend/.env

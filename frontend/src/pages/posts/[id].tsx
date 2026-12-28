@@ -1,8 +1,7 @@
 "use client";
 import { TextField, Divider, ListItem, Stack,Typography } from "@mui/material";
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-import api from "../../utils/api";
+import { useApi } from "../../utils/api";
 import { useTranslation } from "react-i18next";
 import CommentForm from "../../components/CommentForm";
 import { useRouter } from "next/router";
@@ -25,6 +24,7 @@ interface Comment {
 
 export default function PostDetailPage() {
   const router = useRouter();
+  const api = useApi();
   const { id } = router.query;
   const [post, setPost] = useState<Post | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);

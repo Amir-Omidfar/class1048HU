@@ -8,7 +8,7 @@ Goal: simple multilingual blog where authenticated members can write posts (tags
 
 Tech
 
-Backend: Node.js + Express, TypeScript (CommonJS), pg (Postgres), JWT auth, bcrypt
+Backend: Node.js + Express, TypeScript (CommonJS), pg (Postgres), Clerk auth
 
 Frontend: Next.js + React + TypeScript, react-i18next for i18n
 
@@ -24,14 +24,14 @@ my-site/
 │   ├── tsconfig.json
 │   ├── .env.example
 │   ├── migrations/
-│   │   └── 001_init.sql
+│   │   ├── 001_init.sql
+│   │   └── 002_clerk_users.sql
 │   └── src/
 │       ├── index.ts
 │       ├── db.ts
 │       ├── middleware/
-│       │   └── authMiddleware.ts
+│       │   └── syncUser.ts
 │       └── routes/
-│           ├── auth.ts
 │           ├── posts.ts
 │           └── comments.ts
 └── frontend/
@@ -42,8 +42,8 @@ my-site/
         ├── pages/
         │   ├── _app.tsx
         │   ├── index.tsx
-        │   ├── login.tsx
-        │   ├── register.tsx
+        │   ├── sign-in/[[...index]].tsx
+        │   ├── sign-up/[[...index]].tsx
         │   ├── dashboard.tsx
         │   └── posts/[id].tsx
         ├── components/
@@ -82,6 +82,7 @@ GRANT ALL PRIVILEGES ON DATABASE sitedb TO amiro;
 Apply migrations (if first time running the db):
 ```
 psql amiro -d sitedb -f backend/migrations/001_init.sql
+psql amiro -d sitedb -f backend/migrations/002_clerk_users.sql
 ```
 ## 4 — Backend
 ```
@@ -100,20 +101,9 @@ npx ts-node src/index.ts
 # or for dev
 npm run dev
 ```
-Register:
-```
-curl -X POST http://localhost:5001/auth/register \
- -H "Content-Type: application/json" \
- -d '{"username":"test","password":"test123"}'
+Sign-up and login are handled by Clerk in the frontend. For the authenticated calls below, get a
+short-lived token from the browser console while signed in: `await window.Clerk.session.getToken()`
 
-```
-Login -> Get
-```
-curl -X POST http://localhost:5001/auth/login \
- -H "Content-Type: application/json" \
- -d '{"username":"test","password":"test123"}'
-# response: {"token":"..."}
-```
 Create a post:
 ```
 curl -X POST http://localhost:5001/posts \

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Navbar from "../components/Navbar";
 import PostCard from "../components/PostCard";
-import api from "../utils/api";
+import { useApi } from "../utils/api";
 import { useTranslation } from "react-i18next";
 import Link from "next/link";
 import {Button, TextField, Stack, MenuItem} from "@mui/material";
@@ -13,9 +13,11 @@ interface Post {
   content: string;
   tags: string[];
   language: string;
+  is_owner?: boolean;
 }
 
 export default function Home() {
+  const api = useApi(); // ✅ this must be called inside a ClerkProvider context
   const [posts, setPosts] = useState<Post[]>([]);
   const [language, setLanguage] = useState<string>("");
   const [tag, setTag] = useState<string>("");
@@ -25,7 +27,7 @@ export default function Home() {
 
   useEffect(() => {
     fetchPosts();
-  }, [language, tag, search]);
+  }, [language, tag, search, isSignedIn]);
 
   async function fetchPosts() {
     try {
@@ -54,10 +56,12 @@ export default function Home() {
               <Stack direction="row" spacing={1} style={{marginBottom:5}}>
                 <TextField
                   select
-                  label={language}
-                  value={t("languageName")}
+                  label={t("language")}
+                  value={language}
+                  sx={{ minWidth: 120 }}
                   onChange={(e) => setLanguage(e.target.value)}
                 >
+                  <MenuItem value="">{t("all")}</MenuItem>
                   <MenuItem value="en">English</MenuItem>
                   <MenuItem value="fa">Farsi</MenuItem>
                 </TextField>
@@ -81,7 +85,13 @@ export default function Home() {
         </div>
         <div>
           
-          {posts.map(p => <PostCard key={p.id} post={p} />)}
+          {posts.map(p => (
+            <PostCard
+              key={p.id}
+              post={p}
+              onDelete={(id) => setPosts((prev) => prev.filter((x) => x.id !== id))}
+            />
+          ))}
         </div>
       </div>
       </div>

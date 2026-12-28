@@ -8,12 +8,13 @@ const theme = createTheme({
     mode: "light",
   },
 });
+const clerkPubKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY!;
 
 export default function MyApp({ Component, pageProps }: AppProps) {
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <ClerkProvider {...pageProps}>
+      <ClerkProvider publishableKey={clerkPubKey}>
         <Component {...pageProps} />
       </ClerkProvider>
     </ThemeProvider>

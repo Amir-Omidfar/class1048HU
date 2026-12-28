@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { TextField, Button, Stack } from "@mui/material";
 import { useTranslation } from "react-i18next";
-import api from "../utils/api";
+import { SignedIn, SignedOut } from "@clerk/nextjs";
+import { useApi } from "../utils/api";
 
 interface CommentFormProps {
   postId: string | number;
@@ -9,7 +10,8 @@ interface CommentFormProps {
 }
 
 export default function CommentForm({ postId, onCommentAdded }: CommentFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const api = useApi();
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -19,19 +21,24 @@ export default function CommentForm({ postId, onCommentAdded }: CommentFormProps
 
     setLoading(true);
     try {
-      await api.post("/comments", { postId, text });
+      await api.post("/comments", { postId, text, language: i18n.language });
       setText("");
       onCommentAdded();
     } catch (err) {
       console.error("Failed to add comment:", err);
+      alert(t("commentFailed"));
     } finally {
       setLoading(false);
     }
   };
 
   return (
+    <>
+    <SignedOut>
+      <Button href="/sign-in" variant="outlined">{t("login")}</Button>
+    </SignedOut>
+    <SignedIn>
     <form onSubmit={handleSubmit}>
-      
       <Stack spacing={2}>
         <TextField 
           label={t("writeComment")}
@@ -46,5 +53,7 @@ export default function CommentForm({ postId, onCommentAdded }: CommentFormProps
           </Button>
       </Stack>
     </form>
+    </SignedIn>
+    </>
   );
 }
