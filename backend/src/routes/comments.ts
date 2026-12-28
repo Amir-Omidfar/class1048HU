@@ -1,13 +1,12 @@
 import { Router, Request, Response } from "express";
 import { pool } from "../db";
-import { getAuth } from "@clerk/express";
-import { requireUser } from "../middleware/syncUser";
+import { loadViewer, requireMember, requireUser } from "../middleware/syncUser";
 import { withAuthorNames } from "../utils/profiles";
 
 const router = Router();
 
 // Add comment
-router.post("/", requireUser, async (req: Request, res: Response) => {
+router.post("/", requireUser, requireMember, async (req: Request, res: Response) => {
   const { postId, text, language } = req.body;
   const { userId } = res.locals;
 
@@ -23,32 +22,37 @@ router.post("/", requireUser, async (req: Request, res: Response) => {
 });
 
 // Get comments for a post (with optional lang + search)
-router.get("/:postId", async (req: Request, res: Response) => {
+router.get("/:postId", loadViewer, async (req: Request, res: Response) => {
   const { language, search } = req.query;
   const { postId } = req.params;
 
-  const viewerId = getAuth(req).userId;
+  const { clerkId, isMember } = res.locals;
 
   let query = `
     SELECT c.*, COALESCE(u.clerk_id = $2, false) AS is_owner, u.clerk_id AS author_clerk_id
-    FROM comments c LEFT JOIN users u ON u.id = c.user_id
-    WHERE c.post_id = $1`;
-  const values: any[] = [postId, viewerId];
+    FROM comments c
+    LEFT JOIN users u ON u.id = c.user_id
+    JOIN posts p ON p.id = c.post_id
+    JOIN sections s ON s.id = p.section_id
+    LEFT JOIN sections parent ON parent.id = s.parent_id
+    WHERE c.post_id = $1
+      AND ($3 OR NOT COALESCE(parent.members_only, s.members_only))`;
+  const values: any[] = [postId, clerkId, isMember];
 
   if (language) {
     values.push(language);
-    query += ` AND language = $${values.length}`;
+    query += ` AND c.language = $${values.length}`;
   }
   if (search) {
     values.push(`%${search}%`);
-    query += ` AND text ILIKE $${values.length}`;
+    query += ` AND c.text ILIKE $${values.length}`;
   }
 
   query += " ORDER BY c.created_at DESC";
 
   try {
     const result = await pool.query(query, values);
-    res.json(await withAuthorNames(result.rows, viewerId));
+    res.json(await withAuthorNames(result.rows, isMember));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }

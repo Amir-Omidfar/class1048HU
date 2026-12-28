@@ -35,8 +35,10 @@ export default function PostDetailPage() {
       const [postRes, commentsRes] = await Promise.all([api.get(`/posts/${id}`), api.get(`/comments/${id}`)]);
       setPost(postRes.data);
       setComments(commentsRes.data);
-    } catch (err) {
+    } catch (err: any) {
       console.error("Failed to fetch post or comments", err);
+      // Also happens on signing out while reading a private post
+      if (err.response?.status === 404) setPost(null);
     } finally {
       setLoading(false);
     }

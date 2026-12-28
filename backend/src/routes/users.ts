@@ -4,7 +4,7 @@ import { requireUser, requireRole } from "../middleware/syncUser";
 import { getProfiles } from "../utils/profiles";
 
 const router = Router();
-const ROLES = ["member", "editor", "admin"];
+const ROLES = ["guest", "member", "editor", "admin"];
 
 // The signed-in user. Calling this also creates their local row.
 router.get("/me", requireUser, (_req: Request, res: Response) => {
@@ -14,7 +14,7 @@ router.get("/me", requireUser, (_req: Request, res: Response) => {
 router.get("/", requireUser, requireRole("admin"), async (_req: Request, res: Response) => {
   try {
     const { rows } = await pool.query(
-      "SELECT id, clerk_id, role FROM users WHERE clerk_id IS NOT NULL ORDER BY id"
+      "SELECT id, clerk_id, role FROM users WHERE clerk_id IS NOT NULL ORDER BY role <> 'guest', id"
     );
     const profiles = await getProfiles(rows.map((r: any) => r.clerk_id));
     res.json(

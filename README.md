@@ -27,7 +27,8 @@ my-site/
 │   │   ├── 001_init.sql
 │   │   ├── 002_clerk_users.sql
 │   │   ├── 003_sections.sql
-│   │   └── 004_rich_text.sql
+│   │   ├── 004_rich_text.sql
+│   │   └── 005_private_sections.sql
 │   └── src/
 │       ├── index.ts
 │       ├── db.ts
@@ -87,12 +88,14 @@ psql amiro -d sitedb -f backend/migrations/001_init.sql
 psql amiro -d sitedb -f backend/migrations/002_clerk_users.sql
 psql amiro -d sitedb -f backend/migrations/003_sections.sql
 psql amiro -d sitedb -f backend/migrations/004_rich_text.sql
+psql amiro -d sitedb -f backend/migrations/005_private_sections.sql
 ```
 Make the first admin. Sign in on the site once, find your id with `SELECT id, clerk_id, role FROM users;`, then:
 ```
 psql amiro -d sitedb -c "UPDATE users SET role = 'admin' WHERE id = YOUR_ID"
 ```
-Admins can give other people roles on the Manage page. Editors can manage sections and folders.
+New accounts are guests: they only see open sections and cannot post until an admin approves them on the
+Manage page. Members can post and comment, and see private sections. Editors can also manage sections and folders.
 ## 4 — Backend
 ```
 cd backend

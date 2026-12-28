@@ -1,19 +1,21 @@
 import { Router, Request, Response } from "express";
-import { getAuth } from "@clerk/express";
 import { pool } from "../db";
-import { requireUser } from "../middleware/syncUser";
+import { loadViewer, requireMember, requireUser } from "../middleware/syncUser";
 import { withAuthorNames } from "../utils/profiles";
 import { cleanHtml, toPlainText } from "../utils/richText";
 
 const router = Router();
 
-// $1 is the viewer's Clerk id (null when signed out)
+// $1 is the viewer's Clerk id (null when signed out), $2 whether they are a class member.
+// Posts in private sections are left out for everyone else. Continue with AND.
 const SELECT_POSTS = `
   SELECT p.*, COALESCE(u.clerk_id = $1, false) AS is_owner, u.clerk_id AS author_clerk_id,
          s.name_en AS section_name_en, s.name_fa AS section_name_fa
   FROM posts p
   LEFT JOIN users u ON u.id = p.author_id
-  JOIN sections s ON s.id = p.section_id`;
+  JOIN sections s ON s.id = p.section_id
+  LEFT JOIN sections parent ON parent.id = s.parent_id
+  WHERE ($2 OR NOT COALESCE(parent.members_only, s.members_only))`;
 
 // Checks a submitted post and returns its column values, or an error message
 function readPost(body: any): { values?: any[]; error?: string } {
@@ -29,7 +31,7 @@ function readPost(body: any): { values?: any[]; error?: string } {
 }
 
 // Create a post
-router.post("/", requireUser, async (req: Request, res: Response) => {
+router.post("/", requireUser, requireMember, async (req: Request, res: Response) => {
   const { values, error } = readPost(req.body);
   const { userId } = res.locals;
   if (!values) return res.status(400).json({ error });
@@ -47,14 +49,15 @@ router.post("/", requireUser, async (req: Request, res: Response) => {
 });
 
 // Get posts
-router.get("/", async (req: Request, res: Response) => {
+router.get("/", loadViewer, async (req: Request, res: Response) => {
   const { language, tag, search, section } = req.query;
-  let query = `${SELECT_POSTS} WHERE 1=1`;
-  const values: any[] = [getAuth(req).userId];
+  const { clerkId, isMember } = res.locals;
+  let query = SELECT_POSTS;
+  const values: any[] = [clerkId, isMember];
 
   if (language) {
     values.push(language);
-    query += ` AND language = $${values.length}`;
+    query += ` AND p.language = $${values.length}`;
   }
   if (tag) {
     values.push(tag);
@@ -75,28 +78,29 @@ router.get("/", async (req: Request, res: Response) => {
 
   try {
     const result = await pool.query(query, values);
-    res.json(await withAuthorNames(result.rows, getAuth(req).userId));
+    res.json(await withAuthorNames(result.rows, res.locals.isMember));
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
 });
 
 // Single post
-router.get("/:id", async (req: Request, res: Response) => {
+router.get("/:id", loadViewer, async (req: Request, res: Response) => {
   try {
-    const result = await pool.query(`${SELECT_POSTS} WHERE p.id = $2`, [
-      getAuth(req).userId,
+    const result = await pool.query(`${SELECT_POSTS} AND p.id = $3`, [
+      res.locals.clerkId,
+      res.locals.isMember,
       req.params.id,
     ]);
     if (!result.rows.length) return res.status(404).json({ error: "Not found" });
-    res.json((await withAuthorNames(result.rows, getAuth(req).userId))[0]);
+    res.json((await withAuthorNames(result.rows, res.locals.isMember))[0]);
   } catch (err: any) {
     res.status(500).json({ error: err.message });
   }
 });
 
 // Update post
-router.put("/:id", requireUser, async (req: Request, res: Response) => {
+router.put("/:id", requireUser, requireMember, async (req: Request, res: Response) => {
   const { id } = req.params;
   const { values, error } = readPost(req.body);
   const { userId } = res.locals;

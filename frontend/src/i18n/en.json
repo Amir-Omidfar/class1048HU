@@ -49,7 +49,7 @@
   "role_member": "Member",
   "role_editor": "Editor",
   "role_admin": "Admin",
-  "rolesHelp": "Members can post and comment. Editors can also manage sections and folders. Admins can also change roles. People appear here after they first sign in.",
+  "rolesHelp": "Guests are waiting for approval and only see open sections. Members can post, comment and see class-only sections. Editors can also manage sections and folders. Admins can also change roles. People appear here after they first sign in.",
   "noAccess": "You do not have access to this page",
   "filterTag": "Filter by tag",
   "allLanguages": "All languages",
@@ -76,5 +76,9 @@
   "confirmDeleteComment": "Delete this comment?",
   "deleteCommentFailed": "Could not delete the comment",
   "cancel": "Cancel",
-  "confirmDiscard": "Discard your changes?"
+  "confirmDiscard": "Discard your changes?",
+  "membersOnly": "Class members only",
+  "awaitingApproval": "Your account is waiting for approval. An admin needs to approve it before you can post, comment or see the class-only sections.",
+  "approve": "Approve",
+  "role_guest": "Guest"
 }

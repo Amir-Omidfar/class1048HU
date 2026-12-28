@@ -39,10 +39,10 @@ export async function getProfiles(clerkIds: (string | null)[]) {
 
 /**
  * Replaces author_clerk_id with author_name on each row. Names are only
- * given to signed-in viewers, and never fall back to an email address.
+ * given to class members, and never fall back to an email address.
  */
-export async function withAuthorNames(rows: any[], viewerId: string | null) {
-  const profiles = viewerId ? await getProfiles(rows.map((r) => r.author_clerk_id)) : new Map<string, Profile>();
+export async function withAuthorNames(rows: any[], showNames: boolean) {
+  const profiles = showNames ? await getProfiles(rows.map((r) => r.author_clerk_id)) : new Map<string, Profile>();
   return rows.map(({ author_clerk_id, ...row }) => ({
     ...row,
     author_name: profiles.get(author_clerk_id)?.name || null,
