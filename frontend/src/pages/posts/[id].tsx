@@ -1,26 +1,29 @@
 import { useCallback, useEffect, useState } from "react";
-import { Box, Card, Chip, Skeleton, Stack, Typography } from "@mui/material";
+import { Box, Button, Card, Chip, Skeleton, Stack, Typography } from "@mui/material";
+import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import CommentForm from "../../components/CommentForm";
 import Layout from "../../components/Layout";
 import { Post } from "../../components/PostCard";
+import RichText from "../../components/RichText";
 import { useApi } from "../../utils/api";
-import { formatDate, formatNumber, textDir } from "../../utils/format";
-import { sectionName, useSite } from "../../utils/site";
+import { formatDate, formatNumber } from "../../utils/format";
+import { sectionName } from "../../utils/site";
 
 interface Comment {
   id: number;
   text: string;
-  user_id: number;
+  is_owner: boolean;
+  author_name: string | null;
   created_at: string;
 }
 
 export default function PostDetailPage() {
   const { id } = useRouter().query;
   const api = useApi();
-  const { me } = useSite();
+  const { isSignedIn } = useAuth();
   const { t, i18n } = useTranslation();
   const [post, setPost] = useState<Post | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
@@ -41,7 +44,18 @@ export default function PostDetailPage() {
 
   useEffect(() => {
     fetchData();
-  }, [fetchData]);
+  }, [fetchData, isSignedIn]); // names appear after signing in
+
+  async function deleteComment(commentId: number) {
+    if (!confirm(t("confirmDeleteComment"))) return;
+    try {
+      await api.delete(`/comments/${commentId}`);
+      setComments((prev) => prev.filter((c) => c.id !== commentId));
+    } catch (err) {
+      console.error("Failed to delete comment", err);
+      alert(t("deleteCommentFailed"));
+    }
+  }
 
   if (!post)
     return (
@@ -60,15 +74,11 @@ export default function PostDetailPage() {
     >
       <Card component="article" sx={{ p: { xs: 2.5, sm: 4 } }}>
         <Typography variant="body2" color="text.secondary" gutterBottom>
+          {post.author_name && <Box component="bdi" sx={{ fontWeight: 700, color: "text.primary" }}>{post.author_name}</Box>}
+          {post.author_name && " · "}
           {t("postedOn")} {formatDate(post.created_at, i18n.language, true)}
         </Typography>
-        <Typography
-          dir={textDir(post.language)}
-          lang={post.language}
-          sx={{ textAlign: "start", whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxWidth: "70ch" }}
-        >
-          {post.content}
-        </Typography>
+        <RichText post={post} />
         {!!post.tags?.length && (
           <Stack direction="row" useFlexGap flexWrap="wrap" gap={1} sx={{ mt: 3 }}>
             {post.tags.map((tag) => <Chip key={tag} label={tag} size="small" />)}
@@ -84,8 +94,8 @@ export default function PostDetailPage() {
         {comments.map((c) => (
           <Card key={c.id} sx={{ px: 2.5, py: 1.5 }}>
             <Typography variant="body2" color="text.secondary">
-              <Box component="span" sx={{ fontWeight: 700, color: "text.primary" }}>
-                {t(c.user_id === me?.id ? "you" : "role_member")}
+              <Box component="bdi" sx={{ fontWeight: 700, color: "text.primary" }}>
+                {c.is_owner ? t("you") : c.author_name || t("role_member")}
               </Box>
               {" · "}
               {formatDate(c.created_at, i18n.language, true)}
@@ -93,6 +103,11 @@ export default function PostDetailPage() {
             <Typography dir="auto" sx={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
               {c.text}
             </Typography>
+            {c.is_owner && (
+              <Button size="small" color="error" onClick={() => deleteComment(c.id)} sx={{ ml: -0.75, minWidth: 0 }}>
+                {t("delete")}
+              </Button>
+            )}
           </Card>
         ))}
       </Stack>

@@ -59,5 +59,22 @@
   "postNotFound": "پست پیدا نشد",
   "loginToComment": "برای ثبت نظر وارد شوید",
   "you": "شما",
-  "tagsHelp": "برچسب‌ها را با ویرگول جدا کنید"
+  "tagsHelp": "برچسب‌ها را با ویرگول جدا کنید",
+  "formatting": "قالب‌بندی",
+  "heading": "عنوان",
+  "subheading": "زیرعنوان",
+  "bold": "پررنگ",
+  "italic": "مورب",
+  "underline": "زیرخط‌دار",
+  "link": "پیوند",
+  "linkAddress": "نشانی پیوند",
+  "bulletList": "فهرست نقطه‌ای",
+  "numberedList": "فهرست شماره‌دار",
+  "quote": "نقل قول",
+  "undo": "واگرد",
+  "redo": "ازنو",
+  "confirmDeleteComment": "این نظر حذف شود؟",
+  "deleteCommentFailed": "حذف نظر با خطا مواجه شد",
+  "cancel": "انصراف",
+  "confirmDiscard": "تغییرات شما حذف شود؟"
 }

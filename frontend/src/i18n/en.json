@@ -59,5 +59,22 @@
   "postNotFound": "Post not found",
   "loginToComment": "Log in to comment",
   "you": "You",
-  "tagsHelp": "Separate tags with commas"
+  "tagsHelp": "Separate tags with commas",
+  "formatting": "Formatting",
+  "heading": "Heading",
+  "subheading": "Subheading",
+  "bold": "Bold",
+  "italic": "Italic",
+  "underline": "Underline",
+  "link": "Link",
+  "linkAddress": "Link address",
+  "bulletList": "Bulleted list",
+  "numberedList": "Numbered list",
+  "quote": "Quote",
+  "undo": "Undo",
+  "redo": "Redo",
+  "confirmDeleteComment": "Delete this comment?",
+  "deleteCommentFailed": "Could not delete the comment",
+  "cancel": "Cancel",
+  "confirmDiscard": "Discard your changes?"
 }

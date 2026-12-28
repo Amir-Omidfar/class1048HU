@@ -10,3 +10,14 @@ export const formatDate = (iso: string, lang: string, withTime = false) =>
 export const formatNumber = (n: number, lang: string) => n.toLocaleString(locale(lang));
 
 export const textDir = (lang: string) => (lang === "fa" ? "rtl" : "ltr");
+
+/**
+ * The direction most of a text is written in, so a Persian sentence that starts
+ * with an English word is still right-to-left. Undefined when there are no letters.
+ */
+export function mainDirection(text: string): "ltr" | "rtl" | undefined {
+  const rtl = text.match(/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/g)?.length ?? 0;
+  const ltr = text.match(/[A-Za-z\u00C0-\u024F]/g)?.length ?? 0;
+  if (rtl === ltr) return undefined;
+  return rtl > ltr ? "rtl" : "ltr";
+}

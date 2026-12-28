@@ -9,7 +9,8 @@ interface Post {
   id: number;
   title: string;
   content: string;
-  tags: string[];
+  content_html: string | null;
+  tags: string[] | null;
   language: string;
   section_id: number;
 }
