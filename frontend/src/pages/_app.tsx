@@ -2,6 +2,7 @@ import type { AppProps } from "next/app";
 import { ThemeProvider, CssBaseline, createTheme } from "@mui/material";
 import "../i18n/config";
 import { ClerkProvider } from "@clerk/nextjs";
+import { SiteProvider } from "../utils/site";
 
 const theme = createTheme({
   palette: {
@@ -15,7 +16,9 @@ export default function MyApp({ Component, pageProps }: AppProps) {
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <ClerkProvider publishableKey={clerkPubKey}>
-        <Component {...pageProps} />
+        <SiteProvider>
+          <Component {...pageProps} />
+        </SiteProvider>
       </ClerkProvider>
     </ThemeProvider>
   );

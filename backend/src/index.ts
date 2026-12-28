@@ -5,6 +5,8 @@ import dotenv from "dotenv";
 
 import postRoutes from "./routes/posts";
 import commentRoutes from "./routes/comments";
+import sectionRoutes from "./routes/sections";
+import userRoutes from "./routes/users";
 import { requireUser } from "./middleware/syncUser";
 
 dotenv.config();
@@ -20,6 +22,8 @@ app.use(clerkMiddleware());
 // Routes
 app.use("/posts", postRoutes);
 app.use("/comments", commentRoutes);
+app.use("/sections", sectionRoutes);
+app.use("/users", userRoutes);
 
 // Example protected route
 app.get("/protected", requireUser, (req: any, res: Response) => {

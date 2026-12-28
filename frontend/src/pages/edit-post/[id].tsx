@@ -9,6 +9,7 @@ interface Post {
   content: string;
   tags: string[];
   language: string;
+  section_id: number;
 }
 
 export default function EditPostPage() {
