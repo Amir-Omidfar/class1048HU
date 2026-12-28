@@ -7,7 +7,7 @@ import { PART_SIZE, PLAY_URL_SECONDS, Storage, UPLOAD_URL_SECONDS } from "./inde
 
 // Keeps recordings in backend/uploads while developing. The addresses are signed
 // and expire, like the ones from R2, but only until the server restarts.
-const ROOT = path.join(__dirname, "../../uploads");
+const ROOT = process.env.UPLOADS_DIR || path.join(__dirname, "../../uploads");
 const secret = randomBytes(32);
 
 const filePath = (key: string) => path.join(ROOT, "files", key);

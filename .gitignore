@@ -50,7 +50,13 @@ coverage
 
 # Next.js build output
 .next
+.next-e2e
 out
+next-env.d.ts
+
+# Browser test results
+test-results/
+playwright-report/
 
 # VSCode
 .vscode/
