@@ -25,3 +25,9 @@ test("the chosen language is remembered", async ({ page }) => {
   await page.getByRole("button", { name: "English" }).click();
   await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
 });
+
+test("the server and the browser use the same style names", async ({ page }) => {
+  const html = await (await page.request.get("/")).text();
+  expect(html).toMatch(/class="[^"]*\bmui-/);
+  expect(html).not.toMatch(/class="([^"]* )?css-/);
+});

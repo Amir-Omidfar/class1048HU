@@ -84,13 +84,16 @@ export function migrateInBackground(database: string) {
   );
 }
 
-export function freePort() {
-  return new Promise<number>((resolve) => {
-    const probe = createServer().listen(0, () => {
-      const { port } = probe.address() as AddressInfo;
-      probe.close(() => resolve(port));
-    });
+// Below the ports the system hands out itself, and different for each test process, so nothing takes one in between
+let nextPort = 20_000 + (process.pid % 1000) * 10;
+
+export async function freePort(): Promise<number> {
+  const port = nextPort++;
+  const free = await new Promise<boolean>((resolve) => {
+    const probe = createServer().once("error", () => resolve(false));
+    probe.listen(port, () => probe.close(() => resolve(true)));
   });
+  return free ? port : freePort();
 }
 
 /** Stands in for Clerk: signs tokens the backend accepts and answers its requests for names. */

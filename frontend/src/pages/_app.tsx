@@ -1,7 +1,7 @@
 import type { AppProps } from "next/app";
 import { useEffect, useMemo } from "react";
 import { ThemeProvider, CssBaseline } from "@mui/material";
-import { AppCacheProvider, createEmotionCache } from "@mui/material-nextjs/v15-pagesRouter";
+import { AppCacheProvider, createEmotionCache } from "@mui/material-nextjs/v16-pagesRouter";
 import rtlPlugin from "@mui/stylis-plugin-rtl";
 import { prefixer } from "stylis";
 import { ClerkProvider } from "@clerk/nextjs";
