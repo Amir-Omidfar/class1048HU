@@ -60,6 +60,14 @@ my-site/
             └── fa.json
 ```
 
+### Node version
+The project needs Node 22.12 or newer. With [nvm](https://github.com/nvm-sh/nvm), run this once in the project folder:
+```
+nvm install
+nvm alias default 22
+```
+nvm reads the version from `.nvmrc`. Run `npm ci` in `backend` and `frontend` after changing it.
+
 ## 3 - PostgreSQL setup & migrations
 ### (A) Install & start Postgres
 
