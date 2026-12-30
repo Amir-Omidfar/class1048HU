@@ -89,7 +89,7 @@ Accounts and posts from the trial do not move over, so start clean.
 Keep using the test keys on your own computer.
 
 ## After that
-- **Updates:** merging a pull request into `main` updates both parts. Render waits for the tests, and changes the database by itself.
+- **Updates:** merging a pull request into `main` updates both parts, and Render changes the database by itself. Nothing checks the tests for you, so run `./test.sh` before every merge.
 - **Preview addresses:** Vercel makes one for each pull request. They show the pages but cannot use the API, so they never touch real posts.
 - **First visit is slow:** Render's free plan sleeps after 15 minutes without visitors and takes about a minute to wake up. A paid plan does not sleep.
 - **Backups:** Neon's free plan can only go back 6 hours. To keep a copy on your computer, run `pg_dump "DATABASE_URL" > backup.sql` with a `pg_dump` at least as new as Neon's Postgres. The copy holds private posts, so store it safely and outside this project.

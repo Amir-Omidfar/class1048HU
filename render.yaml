@@ -10,7 +10,7 @@ services:
     # Updates the database first. If that fails, the version that is running stays online.
     startCommand: node dist/migrate.js && exec node dist/index.js
     healthCheckPath: /health
-    autoDeployTrigger: checksPass # only after the tests on main have passed
+    autoDeployTrigger: commit # every merge goes live, so run ./test.sh first
     envVars:
       - key: NODE_VERSION
         value: ">=24.0.0 <25.0.0"

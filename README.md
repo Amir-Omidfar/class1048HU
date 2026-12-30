@@ -174,12 +174,15 @@ npm install
 4. open http://localhost:3000
 
 ## 8 -- Tests
-GitHub runs all of these on every pull request (`.github/workflows/tests.yml`). To run them on your computer:
+**Before merging a pull request**, switch to its branch and run this in the project folder. A merge goes straight to
+the live site.
 ```
-cd backend && npm test                                   # every API call, about 10 seconds
-cd frontend && npx playwright install chromium webkit    # once
-npm test                                                 # the site in Chrome and Safari's engine, about 2 minutes
+./test.sh            # everything, about 2 minutes
+./test.sh api        # only the API, about 15 seconds
+./test.sh browser    # only the site, in Chrome and Safari's engine
 ```
+It ends with "Safe to merge", or says what failed. If something is not set up yet, it says what to run.
+
 The tests use the Postgres server from `backend/.env`, but create their own `class1048_test_...` databases there and
 delete them afterwards; `sitedb` is never touched. The database user needs permission for that once:
 ```
