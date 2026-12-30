@@ -29,7 +29,8 @@ my-site/
 │   │   ├── 003_sections.sql
 │   │   ├── 004_rich_text.sql
 │   │   ├── 005_private_sections.sql
-│   │   └── 006_recordings.sql
+│   │   ├── 006_recordings.sql
+│   │   └── 007_likes.sql
 │   └── src/
 │       ├── index.ts
 │       ├── db.ts

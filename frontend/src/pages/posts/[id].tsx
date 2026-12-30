@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import CommentForm from "../../components/CommentForm";
 import Layout from "../../components/Layout";
+import PostActions from "../../components/PostActions";
 import { Post } from "../../components/PostCard";
 import RecordingPlayer from "../../components/RecordingPlayer";
 import RichText from "../../components/RichText";
@@ -59,6 +60,12 @@ export default function PostDetailPage() {
     fetchData();
   }, [fetchData, isSignedIn]); // names appear after signing in
 
+  // Opened from the comment count of a post card: the comments were not there yet when the page opened
+  const loadedId = post?.id;
+  useEffect(() => {
+    if (loadedId && window.location.hash === "#comments") document.getElementById("comments")?.scrollIntoView();
+  }, [loadedId]);
+
   async function deleteComment(commentId: number) {
     if (!confirm(t("confirmDeleteComment"))) return;
     try {
@@ -102,9 +109,12 @@ export default function PostDetailPage() {
             {post.tags.map((tag) => <Chip key={tag} label={tag} size="small" />)}
           </Stack>
         )}
+        <Stack direction="row" useFlexGap flexWrap="wrap" columnGap={0.5} sx={{ mt: 3, marginInlineStart: -1 }}>
+          <PostActions post={post} commentCount={comments.length} />
+        </Stack>
       </Card>
 
-      <Typography variant="h5" component="h2" sx={{ mt: 4, mb: 2 }}>
+      <Typography id="comments" variant="h5" component="h2" sx={{ mt: 4, mb: 2, scrollMarginTop: 96 }}>
         {t("comments")} ({formatNumber(comments.length, i18n.language)})
       </Typography>
       <CommentForm postId={post.id} onCommentAdded={reloadComments} />

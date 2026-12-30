@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useApi } from "../utils/api";
 import { formatDate, textDir } from "../utils/format";
 import { sectionName, useSite } from "../utils/site";
+import PostActions from "./PostActions";
 
 export interface Post {
   id: number;
@@ -19,6 +20,10 @@ export interface Post {
   section_name_en: string;
   section_name_fa: string;
   has_recording: boolean;
+  members_only: boolean;
+  comment_count: number;
+  like_count: number;
+  is_liked: boolean;
   is_owner?: boolean;
 }
 
@@ -79,11 +84,16 @@ export default function PostCard({ post, onDelete, onTag }: Props) {
         </Typography>
       </Box>
 
-      <Stack direction="row" useFlexGap flexWrap="wrap" alignItems="center" gap={1}>
+      {(post.has_recording || !!post.tags?.length) && <Stack direction="row" useFlexGap flexWrap="wrap" alignItems="center" gap={1} sx={{ mb: 1 }}>
         {post.has_recording && <Chip icon={<PlayIcon />} label={t("recording")} size="small" color="primary" />}
         {post.tags?.map((tag) => (
           <Chip key={tag} label={tag} size="small" onClick={onTag && (() => onTag(tag))} />
         ))}
+      </Stack>}
+
+      {/* Lines the first icon up with the text above */}
+      <Stack direction="row" useFlexGap flexWrap="wrap" alignItems="center" columnGap={0.5} sx={{ marginInlineStart: -1 }}>
+        <PostActions post={post} />
         {post.is_owner && (
           <Box sx={{ marginInlineStart: "auto" }}>
             <Button size="small" component={Link} href={`/edit-post/${post.id}`}>

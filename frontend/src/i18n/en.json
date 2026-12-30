@@ -92,5 +92,12 @@
   "goToPost": "Go to post",
   "uploadFailed": "Your post is saved, but not every recording was uploaded. Save again to retry.",
   "confirmDeleteRecording": "Delete this recording? This cannot be undone.",
-  "deleteRecordingFailed": "Could not delete the recording"
+  "deleteRecordingFailed": "Could not delete the recording",
+  "like": "Like",
+  "loginToLike": "Log in to like",
+  "likeFailed": "Could not save your like",
+  "share": "Share",
+  "linkCopied": "Link copied.",
+  "copyLink": "Copy this link",
+  "membersOnlyLink": "Only approved class members can open this post."
 }
