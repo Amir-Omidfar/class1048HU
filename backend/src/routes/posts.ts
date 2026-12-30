@@ -12,7 +12,12 @@ const router = Router();
 const SELECT_POSTS = `
   SELECT p.*, COALESCE(u.clerk_id = $1, false) AS is_owner, u.clerk_id AS author_clerk_id,
          s.name_en AS section_name_en, s.name_fa AS section_name_fa,
-         EXISTS (SELECT 1 FROM recordings r WHERE r.post_id = p.id AND r.ready) AS has_recording
+         COALESCE(parent.members_only, s.members_only) AS members_only,
+         EXISTS (SELECT 1 FROM recordings r WHERE r.post_id = p.id AND r.ready) AS has_recording,
+         (SELECT COUNT(*)::int FROM comments c WHERE c.post_id = p.id) AS comment_count,
+         (SELECT COUNT(*)::int FROM post_likes l WHERE l.post_id = p.id) AS like_count,
+         EXISTS (SELECT 1 FROM post_likes l JOIN users me ON me.id = l.user_id
+                 WHERE l.post_id = p.id AND me.clerk_id = $1) AS is_liked
   FROM posts p
   LEFT JOIN users u ON u.id = p.author_id
   JOIN sections s ON s.id = p.section_id
@@ -101,6 +106,28 @@ router.get("/:id", loadViewer, async (req: Request, res: Response) => {
     res.status(500).json({ error: err.message });
   }
 });
+
+// Like a post, or take the like back. Doing either twice changes nothing.
+const setLike = (is_liked: boolean) => async (req: Request, res: Response) => {
+  const { id } = req.params;
+  if (!/^\d{1,9}$/.test(id)) return res.status(404).json({ error: "Not found" });
+  try {
+    await pool.query(
+      is_liked
+        ? "INSERT INTO post_likes (post_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING"
+        : "DELETE FROM post_likes WHERE post_id = $1 AND user_id = $2",
+      [id, res.locals.userId]
+    );
+    const { rows } = await pool.query("SELECT COUNT(*)::int AS like_count FROM post_likes WHERE post_id = $1", [id]);
+    res.json({ is_liked, like_count: rows[0].like_count });
+  } catch (err: any) {
+    // 23503: the post does not exist
+    if (err.code === "23503") return res.status(404).json({ error: "Not found" });
+    res.status(500).json({ error: err.message });
+  }
+};
+router.put("/:id/like", requireUser, requireMember, setLike(true));
+router.delete("/:id/like", requireUser, requireMember, setLike(false));
 
 // Update post
 router.put("/:id", requireUser, requireMember, async (req: Request, res: Response) => {
