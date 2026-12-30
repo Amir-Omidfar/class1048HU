@@ -11,19 +11,25 @@ import recordingRoutes from "./routes/recordings";
 import { pendingMigrations } from "./migrations";
 import { localFiles } from "./storage/local";
 import { requireUser } from "./middleware/syncUser";
+import { checkSettings, isLive, siteOrigins } from "./settings";
 
 dotenv.config();
+checkSettings();
 
 const app = express();
 
-app.use(cors());
+// The host asks this to see if the server is up. It leaves the database alone, so that can sleep.
+app.get("/health", (_req, res) => res.json({ ok: true }));
+
+const origins = siteOrigins();
+app.use(cors({ origin: origins ?? "*" }));
 app.use(express.json({ limit: "1mb" }));
 
 // Recordings kept on this computer while developing; these addresses carry their own signature
-if (!process.env.R2_BUCKET && process.env.NODE_ENV !== "production") app.use("/files", localFiles);
+if (!process.env.R2_BUCKET && !isLive()) app.use("/files", localFiles);
 
 // 🔑 Clerk middleware
-app.use(clerkMiddleware());
+app.use(clerkMiddleware({ authorizedParties: origins }));
 
 // Routes
 app.use("/posts", postRoutes);
@@ -41,7 +47,8 @@ app.get("/protected", requireUser, (req: any, res: Response) => {
 // Error handler
 app.use((err: any, req: Request, res: Response, next: NextFunction) => {
   console.error(err);
-  res.status(500).json({ error: err.message || "Internal Server Error" });
+  // Details stay in the log once the site is online
+  res.status(500).json({ error: (!isLive() && err.message) || "Internal Server Error" });
 });
 
 const PORT = Number(process.env.PORT) || 5001;

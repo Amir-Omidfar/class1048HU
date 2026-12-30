@@ -55,6 +55,8 @@ export async function createDatabase(name: string) {
 }
 
 const dbEnv = (database: string) => ({
+  DATABASE_URL: "", // tests must never reach a live database set in .env
+  SITE_URL: "",
   DB_HOST: connection.host,
   DB_PORT: String(connection.port),
   DB_USER: connection.user || "",
@@ -144,9 +146,9 @@ export async function startFakeClerk() {
       CLERK_PUBLISHABLE_KEY: `pk_test_${Buffer.from("fake.clerk.accounts.dev$").toString("base64")}`,
       CLERK_TELEMETRY_DISABLED: "1",
     },
-    token(user: string, seconds = 3600) {
+    token(user: string, seconds = 3600, site?: string) {
       const now = Math.floor(Date.now() / 1000);
-      const payload = { sub: user, sid: `sess_${user}`, iss: "https://fake.clerk.accounts.dev", iat: now - 60, nbf: now - 60, exp: now + seconds };
+      const payload = { sub: user, sid: `sess_${user}`, iss: "https://fake.clerk.accounts.dev", iat: now - 60, nbf: now - 60, exp: now + seconds, ...(site && { azp: site }) };
       const text = `${encode({ alg: "RS256", typ: "JWT", kid: "ins_test" })}.${encode(payload)}`;
       return `${text}.${createSign("RSA-SHA256").update(text).sign(keys.privateKey, "base64url")}`;
     },
@@ -157,7 +159,10 @@ export async function startFakeClerk() {
 export type Role = "guest" | "member" | "editor" | "admin";
 
 /** The real backend, with its own database, uploads folder and stand-in for Clerk. */
-export async function startSite(name: string, options: { port?: number; env?: Record<string, string> } = {}) {
+export async function startSite(
+  name: string,
+  options: { port?: number; env?: Record<string, string>; live?: boolean } = {}
+) {
   const database = await createDatabase(name);
   const migrated = migrate(database.name);
   assert.equal(migrated.code, 0, migrated.output);
@@ -166,10 +171,17 @@ export async function startSite(name: string, options: { port?: number; env?: Re
   const uploads = fs.mkdtempSync(path.join(os.tmpdir(), "class1048-"));
   const port = options.port ?? (await freePort());
   const url = `http://localhost:${port}`;
-  const server: ChildProcess = spawn(process.execPath, [...TS_NODE, "src/index.ts"], {
+  const { user, password, host, port: dbPort } = connection;
+  // `live` runs the built files with the kind of settings the host has
+  const liveEnv = {
+    NODE_ENV: "production",
+    DATABASE_URL: `postgresql://${encodeURIComponent(user || "")}:${encodeURIComponent(password || "")}@${host}:${dbPort}/${database.name}`,
+    DB_NAME: "not_used",
+  };
+  const server: ChildProcess = spawn(process.execPath, options.live ? ["dist/index.js"] : [...TS_NODE, "src/index.ts"], {
     cwd: BACKEND,
     // R2_BUCKET is emptied so that tests can never reach a real bucket set in .env
-    env: { ...process.env, NODE_ENV: "test", R2_BUCKET: "", ...dbEnv(database.name), ...clerk.env, UPLOADS_DIR: uploads, PORT: String(port), ...options.env },
+    env: { ...process.env, NODE_ENV: "test", R2_BUCKET: "", ...dbEnv(database.name), ...clerk.env, UPLOADS_DIR: uploads, PORT: String(port), ...(options.live && liveEnv), ...options.env },
     stdio: ["ignore", "ignore", "pipe"],
   });
   let errors = "";

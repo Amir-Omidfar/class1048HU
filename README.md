@@ -152,7 +152,7 @@ While developing, uploaded audio and video are kept in `backend/uploads`, which 
 Cloudflare R2 instead, set the `R2_` variables from `.env.example` in `backend/.env`. Keep the bucket private and add
 this CORS rule to it, with the address of the site:
 ```
-[{ "AllowedOrigins": ["http://localhost:3000"], "AllowedMethods": ["PUT", "GET"], "AllowedHeaders": ["*"] }]
+[{ "AllowedOrigins": ["http://localhost:3000"], "AllowedMethods": ["PUT", "GET"], "AllowedHeaders": ["Content-Type"] }]
 ```
 
 ## 6 -- Frontend (Next.js) -- minimal app with i18n
@@ -188,3 +188,6 @@ psql postgres -c "ALTER USER amiro CREATEDB"
 Clerk and Cloudflare R2 are replaced by stand-ins, so no keys are needed and real accounts are not affected.
 
 When you add a feature or fix a bug, add a test for it: API calls in `backend/test`, pages in `frontend/e2e`.
+
+## 9 -- Putting it online
+See [DEPLOY.md](DEPLOY.md).

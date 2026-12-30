@@ -48,6 +48,9 @@ coverage
 .env.test.local
 .env.production.local
 
+# Backend build output
+backend/dist/
+
 # Next.js build output
 .next
 .next-e2e
