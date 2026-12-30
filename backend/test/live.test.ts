@@ -29,11 +29,15 @@ test("the built server works with the settings of the live site", async () => {
 
 test("it keeps running when the database closes its connections", async () => {
   await site.call(200, null, "GET", "/sections");
-  const { rowCount } = await site.db.query(
-    "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()"
-  );
+  const others = "FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()";
+  const { rowCount } = await site.db.query(`SELECT pg_terminate_backend(pid) ${others}`);
   assert.ok(rowCount > 0);
-  await new Promise((r) => setTimeout(r, 300));
+  // Closing them takes a moment, longer on a busy computer
+  for (let i = 0; (await site.db.query(`SELECT 1 ${others}`)).rowCount > 0; i++) {
+    assert.ok(i < 100, "the connections were not closed");
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  await site.call(200, null, "GET", "/health"); // by its answer, the server has noticed too
   await site.call(200, null, "GET", "/sections");
 });
 
