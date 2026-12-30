@@ -17,6 +17,7 @@ test("write a formatted post, edit it, then delete it", async ({ page }) => {
   await expect(page).toHaveURL(/\/sections\/\d+$/);
 
   await page.getByRole("link", { name: title }).click();
+  await expect(page).toHaveURL(/\/posts\/\d+$/); // the list has articles too
   const article = page.locator("article");
   await expect(article.locator("h2")).toHaveText("Day one");
   await expect(article.locator("strong")).toHaveText("strong words");

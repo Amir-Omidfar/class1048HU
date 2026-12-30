@@ -152,7 +152,7 @@ While developing, uploaded audio and video are kept in `backend/uploads`, which 
 Cloudflare R2 instead, set the `R2_` variables from `.env.example` in `backend/.env`. Keep the bucket private and add
 this CORS rule to it, with the address of the site:
 ```
-[{ "AllowedOrigins": ["http://localhost:3000"], "AllowedMethods": ["PUT", "GET"], "AllowedHeaders": ["*"] }]
+[{ "AllowedOrigins": ["http://localhost:3000"], "AllowedMethods": ["PUT", "GET"], "AllowedHeaders": ["Content-Type"] }]
 ```
 
 ## 6 -- Frontend (Next.js) -- minimal app with i18n
@@ -174,12 +174,15 @@ npm install
 4. open http://localhost:3000
 
 ## 8 -- Tests
-GitHub runs all of these on every pull request (`.github/workflows/tests.yml`). To run them on your computer:
+**Before merging a pull request**, switch to its branch and run this in the project folder. A merge goes straight to
+the live site.
 ```
-cd backend && npm test                                   # every API call, about 10 seconds
-cd frontend && npx playwright install chromium webkit    # once
-npm test                                                 # the site in Chrome and Safari's engine, about 2 minutes
+./test.sh            # everything, about 2 minutes
+./test.sh api        # only the API, about 15 seconds
+./test.sh browser    # only the site, in Chrome and Safari's engine
 ```
+It ends with "Safe to merge", or says what failed. If something is not set up yet, it says what to run.
+
 The tests use the Postgres server from `backend/.env`, but create their own `class1048_test_...` databases there and
 delete them afterwards; `sitedb` is never touched. The database user needs permission for that once:
 ```
@@ -188,3 +191,6 @@ psql postgres -c "ALTER USER amiro CREATEDB"
 Clerk and Cloudflare R2 are replaced by stand-ins, so no keys are needed and real accounts are not affected.
 
 When you add a feature or fix a bug, add a test for it: API calls in `backend/test`, pages in `frontend/e2e`.
+
+## 9 -- Putting it online
+See [DEPLOY.md](DEPLOY.md).

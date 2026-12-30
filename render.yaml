@@ -1,0 +1,35 @@
+# The API on Render. See DEPLOY.md.
+services:
+  - type: web
+    name: class1048-api
+    runtime: node
+    plan: free
+    region: oregon # cannot be changed later; pick the same area for the Neon database
+    rootDir: backend
+    buildCommand: npm ci --include=dev && npm run build
+    # Updates the database first. If that fails, the version that is running stays online.
+    startCommand: node dist/migrate.js && exec node dist/index.js
+    healthCheckPath: /health
+    autoDeployTrigger: commit # every merge goes live, so run ./test.sh first
+    envVars:
+      - key: NODE_VERSION
+        value: ">=24.0.0 <25.0.0"
+      - key: NODE_ENV
+        value: production
+      # Render asks for these once, when the service is made
+      - key: DATABASE_URL
+        sync: false
+      - key: SITE_URL
+        sync: false
+      - key: CLERK_PUBLISHABLE_KEY
+        sync: false
+      - key: CLERK_SECRET_KEY
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false
