@@ -1,4 +1,5 @@
 import { Box, Button, Card, Chip, Link as MuiLink, Stack, Typography } from "@mui/material";
+import AttachmentIcon from "@mui/icons-material/AttachFile";
 import PlayIcon from "@mui/icons-material/PlayCircleOutline";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
@@ -20,6 +21,7 @@ export interface Post {
   section_name_en: string;
   section_name_fa: string;
   has_recording: boolean;
+  has_attachment: boolean;
   members_only: boolean;
   comment_count: number;
   like_count: number;
@@ -84,8 +86,9 @@ export default function PostCard({ post, onDelete, onTag }: Props) {
         </Typography>
       </Box>
 
-      {(post.has_recording || !!post.tags?.length) && <Stack direction="row" useFlexGap flexWrap="wrap" alignItems="center" gap={1} sx={{ mb: 1 }}>
+      {(post.has_recording || post.has_attachment || !!post.tags?.length) && <Stack direction="row" useFlexGap flexWrap="wrap" alignItems="center" gap={1} sx={{ mb: 1 }}>
         {post.has_recording && <Chip icon={<PlayIcon />} label={t("recording")} size="small" color="primary" />}
+        {post.has_attachment && <Chip icon={<AttachmentIcon />} label={t("attachment")} size="small" />}
         {post.tags?.map((tag) => (
           <Chip key={tag} label={tag} size="small" onClick={onTag && (() => onTag(tag))} />
         ))}

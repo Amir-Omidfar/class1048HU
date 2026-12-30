@@ -56,6 +56,7 @@ export async function startFakeS3() {
     }
     const file = objects.get(url.pathname);
     if (!file) return res.writeHead(404).end();
+    res.setHeader("content-disposition", query.get("response-content-disposition") || "");
     res.setHeader("content-type", query.get("response-content-type") || "").end(file);
   });
   await new Promise<void>((resolve) => server.listen(0, resolve));

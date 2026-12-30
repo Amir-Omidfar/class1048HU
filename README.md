@@ -148,8 +148,8 @@ Get comments:
 curl "http://localhost:5001/comments/1?language=fa"
 ```
 
-### Recordings
-While developing, uploaded audio and video are kept in `backend/uploads`, which git ignores. To keep them in
+### Files
+While developing, uploaded recordings, images and documents are kept in `backend/uploads`, which git ignores. To keep them in
 Cloudflare R2 instead, set the `R2_` variables from `.env.example` in `backend/.env`. Keep the bucket private and add
 this CORS rule to it, with the address of the site:
 ```

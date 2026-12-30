@@ -5,7 +5,7 @@
 | Site | Vercel | the pages people see (`frontend`) |
 | API | Render | posts, comments, members (`backend`) |
 | Database | Neon | keeps everything that is written |
-| Recordings | Cloudflare R2 | keeps audio and video |
+| Files | Cloudflare R2 | keeps recordings, images and documents |
 | Sign-in | Clerk | accounts |
 
 Part 1 puts a trial version online without a domain. Part 2 makes it the real site once you own one.

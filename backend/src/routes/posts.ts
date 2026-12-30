@@ -13,7 +13,8 @@ const SELECT_POSTS = `
   SELECT p.*, COALESCE(u.clerk_id = $1, false) AS is_owner, u.clerk_id AS author_clerk_id,
          s.name_en AS section_name_en, s.name_fa AS section_name_fa,
          COALESCE(parent.members_only, s.members_only) AS members_only,
-         EXISTS (SELECT 1 FROM recordings r WHERE r.post_id = p.id AND r.ready) AS has_recording,
+         EXISTS (SELECT 1 FROM recordings r WHERE r.post_id = p.id AND r.ready AND r.content_type ~ '^(audio|video)/') AS has_recording,
+         EXISTS (SELECT 1 FROM recordings r WHERE r.post_id = p.id AND r.ready AND r.content_type !~ '^(audio|video)/') AS has_attachment,
          (SELECT COUNT(*)::int FROM comments c WHERE c.post_id = p.id) AS comment_count,
          (SELECT COUNT(*)::int FROM post_likes l WHERE l.post_id = p.id) AS like_count,
          EXISTS (SELECT 1 FROM post_likes l JOIN users me ON me.id = l.user_id
