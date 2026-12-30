@@ -9,7 +9,7 @@ import {
   UploadPartCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { PLAY_URL_SECONDS, Storage, UPLOAD_URL_SECONDS } from "./index";
+import { FILE_URL_SECONDS, Storage, UPLOAD_URL_SECONDS } from "./index";
 
 /** Cloudflare R2, through its S3-compatible interface. The bucket stays private. */
 export function r2Storage(): Storage {
@@ -55,8 +55,10 @@ export function r2Storage(): Storage {
     async cancelUpload(Key, UploadId) {
       await client.send(new AbortMultipartUploadCommand({ Bucket, Key, UploadId }));
     },
-    playUrl: (_req, Key, ResponseContentType) =>
-      getSignedUrl(client, new GetObjectCommand({ Bucket, Key, ResponseContentType }), { expiresIn: PLAY_URL_SECONDS }),
+    fileUrl: (_req, Key, ResponseContentType, ResponseContentDisposition) =>
+      getSignedUrl(client, new GetObjectCommand({ Bucket, Key, ResponseContentType, ResponseContentDisposition }), {
+        expiresIn: FILE_URL_SECONDS,
+      }),
     async remove(Key) {
       await client.send(new DeleteObjectCommand({ Bucket, Key }));
     },

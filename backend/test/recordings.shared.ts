@@ -71,11 +71,52 @@ export function recordingTests(getSite: () => Site, stored: () => number) {
 
   test("other kinds of files and wrong sizes are refused", async () => {
     const post_id = await newPost();
-    for (const file_name of ["page.html", "image.svg", "mp4", "", undefined, "a.mp3.exe"])
+    for (const file_name of ["page.html", "image.svg", "macro.docm", "archive.zip", "mp4", "", undefined, "a.mp3.exe"])
       await start(400, "author", { post_id, file_name, size: 5 });
     for (const size of [0, -1, 1.5, "5", undefined, 3 * 1024 ** 3 + 1])
       await start(400, "author", { post_id, file_name: "a.mp3", size });
     await start(400, "author", { file_name: "a.mp3", size: 5 });
+  });
+
+  test("images and documents are attached with their own type and name", async () => {
+    const post_id = await newPost();
+    const pdf = "application/pdf";
+    const office = "application/vnd.openxmlformats-officedocument.";
+    const expected: [string, string, "inline" | "attachment"][] = [
+      ["photo.JPG", "image/jpeg", "inline"],
+      ["جزوه (۱) 'a'.pdf", pdf, "inline"],
+      ["notes.docx", `${office}wordprocessingml.document`, "attachment"],
+      ["slides.pptx", `${office}presentationml.presentation`, "attachment"],
+      ["متن.txt", "text/plain; charset=utf-8", "attachment"],
+    ];
+    for (const [name] of expected) await upload(post_id, name);
+    const post = await call(200, null, "GET", `/posts/${post_id}`);
+    assert.deepEqual([post.has_recording, post.has_attachment], [false, true]);
+    assert.equal(post.recordings.length, expected.length);
+    for (const [i, [name, type, how]] of expected.entries()) {
+      const file = post.recordings[i];
+      assert.deepEqual([file.file_name, file.content_type], [name, type]);
+      const res = await fetch(file.url);
+      assert.equal(res.headers.get("content-type"), type);
+      const [shown, encoded] = res.headers.get("content-disposition")!.split("; filename*=UTF-8''");
+      assert.equal(shown, how, name);
+      assert.doesNotMatch(encoded, /['() ]/);
+      assert.equal(decodeURIComponent(encoded), name);
+      assert.equal(await res.text(), "12345");
+    }
+    const onlySound = await newPost();
+    await upload(onlySound);
+    const listed = (await call(200, null, "GET", "/posts")).find((p: any) => p.id === onlySound);
+    assert.deepEqual([listed.has_recording, listed.has_attachment], [true, false]);
+  });
+
+  test("images and documents have lower size limits", async () => {
+    const post_id = await newPost();
+    for (const [file_name, max] of [["a.png", 20], ["a.pdf", 100]] as const) {
+      await start(400, "author", { post_id, file_name, size: max * 1024 ** 2 + 1 });
+      const { id } = await start(200, "author", { post_id, file_name, size: max * 1024 ** 2 });
+      await call(200, "author", "DELETE", `/recordings/${id}`);
+    }
   });
 
   test("recordings in a private section are hidden with their post", async () => {

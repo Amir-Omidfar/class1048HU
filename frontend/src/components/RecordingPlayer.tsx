@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Box, Typography } from "@mui/material";
-import { Recording } from "../utils/upload";
+import { PostFile } from "../utils/upload";
 
 // Safari 26's own video controls can throw this after a page with a recording is left. It is
 // harmless, but the error screen in development covers the whole page.
@@ -11,7 +11,7 @@ function ignoreSafariControlsError(e: ErrorEvent) {
   }
 }
 
-export default function RecordingPlayer({ recording }: { recording: Recording }) {
+export default function RecordingPlayer({ recording }: { recording: PostFile }) {
   useEffect(() => {
     // Never removed, because the error comes later. Adding the same listener again has no effect.
     window.addEventListener("error", ignoreSafariControlsError, true);

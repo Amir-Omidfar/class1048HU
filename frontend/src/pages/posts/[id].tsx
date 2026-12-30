@@ -4,6 +4,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
+import Attachments from "../../components/Attachments";
 import CommentForm from "../../components/CommentForm";
 import Layout from "../../components/Layout";
 import PostActions from "../../components/PostActions";
@@ -13,7 +14,7 @@ import RichText from "../../components/RichText";
 import { useApi } from "../../utils/api";
 import { formatDate, formatNumber } from "../../utils/format";
 import { sectionName } from "../../utils/site";
-import { Recording } from "../../utils/upload";
+import { isRecording, PostFile } from "../../utils/upload";
 
 interface Comment {
   id: number;
@@ -28,7 +29,7 @@ export default function PostDetailPage() {
   const api = useApi();
   const { isSignedIn } = useAuth();
   const { t, i18n } = useTranslation();
-  const [post, setPost] = useState<(Post & { recordings: Recording[] }) | null>(null);
+  const [post, setPost] = useState<(Post & { recordings: PostFile[] }) | null>(null);
   const [comments, setComments] = useState<Comment[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -82,6 +83,7 @@ export default function PostDetailPage() {
       <Layout>{loading ? <Skeleton variant="rounded" height={300} /> : <Typography>{t("postNotFound")}</Typography>}</Layout>
     );
 
+  const recordings = post.recordings.filter(isRecording);
   return (
     <Layout
       title={post.title}
@@ -98,12 +100,13 @@ export default function PostDetailPage() {
           {post.author_name && " · "}
           {t("postedOn")} {formatDate(post.created_at, i18n.language, true)}
         </Typography>
-        {post.recordings.length > 0 && (
+        {recordings.length > 0 && (
           <Stack spacing={2.5} sx={{ my: 2 }}>
-            {post.recordings.map((r) => <RecordingPlayer key={r.id} recording={r} />)}
+            {recordings.map((r) => <RecordingPlayer key={r.id} recording={r} />)}
           </Stack>
         )}
         <RichText post={post} />
+        <Attachments files={post.recordings.filter((f) => !isRecording(f))} />
         {!!post.tags?.length && (
           <Stack direction="row" useFlexGap flexWrap="wrap" gap={1} sx={{ mt: 3 }}>
             {post.tags.map((tag) => <Chip key={tag} label={tag} size="small" />)}

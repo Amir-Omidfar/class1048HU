@@ -5,10 +5,10 @@ import { useApi } from "../utils/api";
 import { useRouter } from "next/router";
 import { useTranslation } from "react-i18next";
 import RichTextEditor, { plainTextContent } from "./RichTextEditor";
-import RecordingPicker from "./RecordingPicker";
+import FilePicker from "./FilePicker";
 import { textDir } from "../utils/format";
 import { sectionName, useSite } from "../utils/site";
-import { Recording, uploadRecording } from "../utils/upload";
+import { PostFile, uploadFile } from "../utils/upload";
 
 interface Props {
   post?: {
@@ -19,7 +19,7 @@ interface Props {
     tags: string[] | null;
     language: string;
     section_id: number;
-    recordings: Recording[];
+    recordings: PostFile[];
   };
 }
 
@@ -37,6 +37,7 @@ export default function NewPostForm({ post }: Props) {
 
   const [existing, setExisting] = useState(post?.recordings ?? []);
   const [files, setFiles] = useState<File[]>([]);
+  const [preparing, setPreparing] = useState(false);
   const [progress, setProgress] = useState<number | null>(null);
   const [uploadFailed, setUploadFailed] = useState(false);
   const upload = useRef<AbortController | null>(null);
@@ -120,26 +121,26 @@ export default function NewPostForm({ post }: Props) {
     try {
       for (const file of files) {
         setProgress(0);
-        await uploadRecording(api, id, file, setProgress, upload.current.signal);
+        await uploadFile(api, id, file, setProgress, upload.current.signal);
         setFiles((prev) => prev.slice(1));
       }
       router.push(`/posts/${id}`);
     } catch (err) {
-      console.error("Recording upload error", err);
+      console.error("File upload error", err);
       setUploadFailed(true);
       setSaving(false);
     }
     setProgress(null);
   }
 
-  async function deleteRecording(recording: Recording) {
-    if (!confirm(t("confirmDeleteRecording"))) return;
+  async function deleteFile(file: PostFile) {
+    if (!confirm(t("confirmDeleteFile"))) return;
     try {
-      await api.delete(`/recordings/${recording.id}`);
-      setExisting((prev) => prev.filter((r) => r.id !== recording.id));
+      await api.delete(`/recordings/${file.id}`);
+      setExisting((prev) => prev.filter((r) => r.id !== file.id));
     } catch (err) {
-      console.error("Failed to delete recording", err);
-      alert(t("deleteRecordingFailed"));
+      console.error("Failed to delete file", err);
+      alert(t("deleteFileFailed"));
     }
   }
 
@@ -191,17 +192,20 @@ export default function NewPostForm({ post }: Props) {
             </MenuItem>
           ))}
         </TextField>
-        <RecordingPicker
+        <FilePicker
           existing={existing}
           files={files}
           disabled={saving}
           progress={progress}
-          onFiles={setFiles}
-          onDeleteExisting={deleteRecording}
+          preparing={preparing}
+          onPreparing={setPreparing}
+          onAdd={(added) => setFiles((prev) => [...prev, ...added])}
+          onRemove={(file) => setFiles((prev) => prev.filter((f) => f !== file))}
+          onDeleteExisting={deleteFile}
         />
         {uploadFailed && <Alert severity="warning">{t("uploadFailed")}</Alert>}
         <Stack direction="row" spacing={1.5}>
-          <Button variant="contained" size="large" type="submit" disabled={!sectionId || !html || saving} sx={{ flexGrow: 1 }}>
+          <Button variant="contained" size="large" type="submit" disabled={!sectionId || !html || saving || preparing} sx={{ flexGrow: 1 }}>
             {uploading ? t("uploading") : savedId ? t("updatePost") : t("create_post")}
           </Button>
           <Button variant="outlined" size="large" onClick={cancel} disabled={saving && !uploading}>

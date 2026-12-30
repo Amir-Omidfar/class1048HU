@@ -3,9 +3,9 @@ import { Request, Response, Router } from "express";
 import fs from "fs";
 import path from "path";
 import { pipeline } from "stream/promises";
-import { PART_SIZE, PLAY_URL_SECONDS, Storage, UPLOAD_URL_SECONDS } from "./index";
+import { FILE_URL_SECONDS, PART_SIZE, Storage, UPLOAD_URL_SECONDS } from "./index";
 
-// Keeps recordings in backend/uploads while developing. The addresses are signed
+// Keeps files in backend/uploads while developing. The addresses are signed
 // and expire, like the ones from R2, but only until the server restarts.
 const ROOT = process.env.UPLOADS_DIR || path.join(__dirname, "../../uploads");
 const secret = randomBytes(32);
@@ -54,7 +54,8 @@ export const localStorage: Storage = {
     return true;
   },
   cancelUpload: (_key, uploadId) => fs.promises.rm(partsPath(uploadId), { recursive: true, force: true }),
-  playUrl: async (req, key, contentType) => signedUrl(req, "GET", `/${key}`, contentType, PLAY_URL_SECONDS),
+  fileUrl: async (req, key, contentType, disposition) =>
+    signedUrl(req, "GET", `/${key}`, `${contentType}\n${disposition}`, FILE_URL_SECONDS),
   remove: (key) => fs.promises.rm(filePath(key), { force: true }),
 };
 
@@ -81,8 +82,9 @@ localFiles.put("/:uploadId/:part", async (req: Request, res: Response) => {
 
 localFiles.get("/:key", (req: Request, res: Response) => {
   if (!isSigned(req)) return res.status(403).json({ error: "Forbidden" });
+  const [type, disposition] = String(req.query.extra).split("\n");
   res.sendFile(filePath(req.params.key), {
-    headers: { "Content-Type": String(req.query.extra), "X-Content-Type-Options": "nosniff" },
+    headers: { "Content-Type": type, "Content-Disposition": disposition, "X-Content-Type-Options": "nosniff" },
   }, (err) => {
     if (err && !res.headersSent) res.status(404).end();
   });
